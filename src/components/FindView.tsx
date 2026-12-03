@@ -18,6 +18,7 @@ import { CAR_ZONES, getZoneOption, type CarZone, type PackageItem } from '../typ
 interface FindViewProps {
   packages: PackageItem[]
   onToggleDelivered: (id: string) => void
+  onDeliverMany: (ids: string[]) => void
   onCycleZone: (id: string) => void
   onEdit: (pkg: PackageItem) => void
   onDelete: (id: string) => void
@@ -27,6 +28,7 @@ interface FindViewProps {
 export function FindView({
   packages,
   onToggleDelivered,
+  onDeliverMany,
   onCycleZone,
   onEdit,
   onDelete,
@@ -40,9 +42,24 @@ export function FindView({
   const inCarCount = useMemo(() => packages.filter((p) => p.status === 'in-car').length, [packages])
   const deliveredCount = useMemo(() => packages.filter((p) => p.status === 'delivered').length, [packages])
 
+  const inCarAreaCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const p of packages) {
+      if (p.status === 'in-car' && p.code) {
+        counts[p.code] = (counts[p.code] ?? 0) + 1
+      }
+    }
+    return counts
+  }, [packages])
+
   const results = useMemo(
     () => filterPackages(packages, query, statusFilter, zoneFilter),
     [packages, query, statusFilter, zoneFilter],
+  )
+
+  const matchingInCarIds = useMemo(
+    () => results.filter((p) => p.status === 'in-car').map((p) => p.id),
+    [results],
   )
 
   const appendDigit = (digit: string) => {
@@ -195,6 +212,22 @@ export function FindView({
         </div>
       )}
 
+      {/* Multi-package Drop-Off Area Banner */}
+      {query.trim().length >= 3 && matchingInCarIds.length > 1 && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5">
+          <div className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+            {matchingInCarIds.length} packages in car for &ldquo;{query.trim()}&rdquo;
+          </div>
+          <button
+            type="button"
+            onClick={() => onDeliverMany(matchingInCarIds)}
+            className="shrink-0 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-extrabold text-stone-950 active:scale-95 transition"
+          >
+            Deliver All ({matchingInCarIds.length})
+          </button>
+        </div>
+      )}
+
       {/* Package Cards */}
       {results.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-300 dark:border-stone-800 py-10 px-4 text-center">
@@ -227,6 +260,7 @@ export function FindView({
           {results.map((pkg) => {
             const zoneInfo = getZoneOption(pkg.zone)
             const isDelivered = pkg.status === 'delivered'
+            const areaCount = inCarAreaCounts[pkg.code] ?? 0
             return (
               <div
                 key={pkg.id}
@@ -264,6 +298,12 @@ export function FindView({
                       >
                         {zoneInfo.label}
                       </button>
+
+                      {!isDelivered && areaCount > 1 && (
+                        <span className="rounded-lg bg-stone-200 dark:bg-stone-800 px-2 py-0.5 text-[11px] font-bold text-stone-700 dark:text-stone-300">
+                          ×{areaCount} in area
+                        </span>
+                      )}
                     </div>
 
                     {pkg.name && (

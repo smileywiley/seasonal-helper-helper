@@ -200,6 +200,17 @@ export function App() {
     )
   }
 
+  const handleDeliverMany = (ids: string[]) => {
+    const idSet = new Set(ids)
+    const now = Date.now()
+    setPackages((prev) =>
+      prev.map((p) =>
+        idSet.has(p.id) && p.status === 'in-car' ? { ...p, status: 'delivered', deliveredAt: now } : p,
+      ),
+    )
+    showToast(`Marked ${ids.length} packages delivered`)
+  }
+
   const handleCycleZone = (id: string) => {
     setPackages((prev) =>
       prev.map((p) => {
@@ -283,6 +294,7 @@ export function App() {
           <FindView
             packages={packages}
             onToggleDelivered={handleToggleDelivered}
+            onDeliverMany={handleDeliverMany}
             onCycleZone={handleCycleZone}
             onEdit={openEditModal}
             onDelete={handleDeletePackage}

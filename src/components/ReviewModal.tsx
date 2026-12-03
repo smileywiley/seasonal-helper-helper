@@ -1,7 +1,7 @@
-import { AlertTriangle, Check, ChevronDown, ChevronUp, X } from 'lucide-react'
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Info, X } from 'lucide-react'
 import { useState } from 'react'
 import { formatTag } from '../lib/tagParser'
-import { CAR_ZONES, type CarZone, type PackageItem } from '../types'
+import { CAR_ZONES, getZoneOption, type CarZone, type PackageItem } from '../types'
 
 interface ReviewModalProps {
   initialPrefix: string
@@ -46,11 +46,16 @@ export function ReviewModal({
   const trimmedCode = code.trim()
   const fullTag = formatTag(prefix, trimmedCode)
 
-  const duplicate = existingPackages.find(
+  const areaMatches = existingPackages.filter(
+    (p) => p.id !== editingId && trimmedCode.length >= 3 && p.code === trimmedCode,
+  )
+
+  const exactDuplicate = existingPackages.find(
     (p) =>
       p.id !== editingId &&
-      ((trimmedCode.length >= 3 && p.code === trimmedCode && (!prefix.trim() || p.prefix === prefix.trim())) ||
-        (fullTag && p.fullTag === fullTag)),
+      fullTag &&
+      p.fullTag === fullTag &&
+      (!name.trim() || !p.name || p.name.toLowerCase() === name.trim().toLowerCase()),
   )
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -89,18 +94,31 @@ export function ReviewModal({
             </div>
           )}
 
-          {duplicate && (
+          {exactDuplicate ? (
             <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-500" />
               <div>
-                <p className="font-bold">Already in today&apos;s list: {duplicate.fullTag}</p>
+                <p className="font-bold">Possible duplicate: {exactDuplicate.fullTag}</p>
                 <p className="opacity-85">
-                  Status: {duplicate.status === 'in-car' ? 'In Car' : 'Delivered'}
-                  {duplicate.name ? ` · ${duplicate.name}` : ''}
+                  Already scanned ({exactDuplicate.status === 'in-car' ? 'In Car' : 'Delivered'}
+                  {exactDuplicate.name ? ` · ${exactDuplicate.name}` : ''})
                 </p>
               </div>
             </div>
-          )}
+          ) : areaMatches.length > 0 ? (
+            <div className="flex items-start gap-2.5 rounded-xl border border-sky-500/40 bg-sky-500/10 p-3 text-xs text-sky-900 dark:text-sky-200">
+              <Info className="h-4 w-4 shrink-0 mt-0.5 text-sky-500" />
+              <div>
+                <p className="font-bold">
+                  {areaMatches.length} other {areaMatches.length === 1 ? 'package' : 'packages'} in area {trimmedCode}
+                </p>
+                <p className="opacity-85">
+                  In car:{' '}
+                  {Array.from(new Set(areaMatches.map((m) => getZoneOption(m.zone).shortLabel))).join(', ')}
+                </p>
+              </div>
+            </div>
+          ) : null}
 
           {/* xxx - yyyy inputs */}
           <div>
