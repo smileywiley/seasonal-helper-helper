@@ -78,6 +78,19 @@ export async function recognizeCanvasText(source: HTMLCanvasElement): Promise<st
   return text
 }
 
+export function createPreviewDataUrl(source: HTMLCanvasElement, maxWidth = 560): string {
+  const scale = source.width > maxWidth ? maxWidth / source.width : 1
+  const width = Math.max(1, Math.round(source.width * scale))
+  const height = Math.max(1, Math.round(source.height * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return source.toDataURL('image/jpeg', 0.72)
+  ctx.drawImage(source, 0, 0, width, height)
+  return canvas.toDataURL('image/jpeg', 0.72)
+}
+
 export async function recognizeImageFile(file: File): Promise<{ text: string; previewUrl: string }> {
   const bitmap = await createImageBitmap(file)
   const canvas = document.createElement('canvas')
@@ -91,7 +104,7 @@ export async function recognizeImageFile(file: File): Promise<{ text: string; pr
   ctx.drawImage(bitmap, 0, 0)
   bitmap.close()
 
-  const previewUrl = canvas.toDataURL('image/jpeg', 0.8)
+  const previewUrl = createPreviewDataUrl(canvas)
   const text = await recognizeCanvasText(canvas)
   return { text, previewUrl }
 }

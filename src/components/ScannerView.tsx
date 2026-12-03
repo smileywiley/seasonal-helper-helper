@@ -12,7 +12,13 @@ import {
   Zap,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { generateSampleStickerCanvas, playScanBeep, recognizeCanvasText, recognizeImageFile } from '../lib/ocr'
+import {
+  createPreviewDataUrl,
+  generateSampleStickerCanvas,
+  playScanBeep,
+  recognizeCanvasText,
+  recognizeImageFile,
+} from '../lib/ocr'
 import { formatTag, parseDailyTagText, type ParsedTagResult } from '../lib/tagParser'
 import type { QueuedScanItem } from './BulkReviewModal'
 
@@ -162,7 +168,7 @@ export function ScannerView({
     setIsProcessing(true)
     setStatusHint('Reading PAL…')
     try {
-      const previewUrl = canvas.toDataURL('image/jpeg', 0.85)
+      const previewUrl = createPreviewDataUrl(canvas)
       const text = await recognizeCanvasText(canvas)
       const parsed = parseDailyTagText(text)
       playScanBeep()
@@ -200,10 +206,16 @@ export function ScannerView({
                 lastAutoTagRef.current.tag === parsed.fullTag && now - lastAutoTagRef.current.time < 3500
               if (!isSameRecent) {
                 lastAutoTagRef.current = { tag: parsed.fullTag, time: now }
+                const previewUrl = createPreviewDataUrl(canvas)
                 playScanBeep()
                 navigator.vibrate?.([60, 40, 60])
-                onAutoCapture(parsed)
-                setStatusHint(`Added ${parsed.fullTag}! Ready for next…`)
+                if (bulkMode) {
+                  onQueueScan(parsed, previewUrl)
+                  setStatusHint(`Queued ${parsed.fullTag}! Ready for next…`)
+                } else {
+                  onAutoCapture(parsed)
+                  setStatusHint(`Added ${parsed.fullTag}! Ready for next…`)
+                }
               }
             }
           } catch {
@@ -226,7 +238,7 @@ export function ScannerView({
       cancelled = true
       if (timer) window.clearTimeout(timer)
     }
-  }, [autoScan, cameraState, captureGuideCanvas, isProcessing, onAutoCapture])
+  }, [autoScan, bulkMode, cameraState, captureGuideCanvas, isProcessing, onAutoCapture, onQueueScan])
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -453,7 +465,7 @@ export function ScannerView({
             void (async () => {
               try {
                 const canvas = generateSampleStickerCanvas()
-                const previewUrl = canvas.toDataURL('image/jpeg', 0.9)
+                const previewUrl = createPreviewDataUrl(canvas)
                 const text = await recognizeCanvasText(canvas)
                 const parsed = parseDailyTagText(text)
                 playScanBeep()
@@ -498,14 +510,25 @@ export function ScannerView({
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex gap-2 overflow-x-auto pb-1">
             {queuedItems.map((item, idx) => (
-              <span
+              <button
                 key={item.id}
-                className="rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 px-2 py-1 font-mono text-xs font-bold text-stone-800 dark:text-stone-200"
+                type="button"
+                onClick={onOpenBulkReview}
+                className="shrink-0 flex items-center gap-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 p-1.5 pr-2.5 active:scale-95 transition"
               >
-                #{idx + 1} {item.code ? formatTag(item.prefix, item.code) : 'No HIN'}
-              </span>
+                {item.previewUrl && (
+                  <img
+                    src={item.previewUrl}
+                    alt={`Queued #${idx + 1}`}
+                    className="h-9 w-12 rounded-lg object-cover bg-stone-950"
+                  />
+                )}
+                <span className="font-mono text-xs font-bold text-stone-800 dark:text-stone-200">
+                  #{idx + 1} {item.code ? formatTag(item.prefix, item.code) : 'No HIN'}
+                </span>
+              </button>
             ))}
           </div>
 

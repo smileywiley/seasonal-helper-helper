@@ -1,7 +1,9 @@
+import type { QueuedScanItem } from '../components/BulkReviewModal'
 import type { CarZone, DayArchive, PackageItem, PackageStatus, ThemeMode, VehicleType } from '../types'
 
 const KEYS = {
   PACKAGES: 'ups_car_tracker_packages_v1',
+  QUEUED_SCANS: 'ups_car_tracker_queued_scans_v1',
   ARCHIVES: 'ups_car_tracker_archives_v1',
   THEME: 'ups_car_tracker_theme_v1',
   DEFAULT_ZONE: 'ups_car_tracker_default_zone_v1',
@@ -22,7 +24,29 @@ export function loadPackages(): PackageItem[] {
 }
 
 export function savePackages(packages: PackageItem[]): void {
-  localStorage.setItem(KEYS.PACKAGES, JSON.stringify(packages))
+  try {
+    localStorage.setItem(KEYS.PACKAGES, JSON.stringify(packages))
+  } catch {
+    // If quota is exceeded due to many saved photos, strip oldest photos and retry
+    const stripped = packages.map((p, idx) => (idx > 15 ? { ...p, photoUrl: undefined } : p))
+    try {
+      localStorage.setItem(KEYS.PACKAGES, JSON.stringify(stripped))
+    } catch {
+      // Ignore unrecoverable storage errors
+    }
+  }
+}
+
+export function loadQueuedScans(): QueuedScanItem[] {
+  return safeParse<QueuedScanItem[]>(localStorage.getItem(KEYS.QUEUED_SCANS), [])
+}
+
+export function saveQueuedScans(items: QueuedScanItem[]): void {
+  try {
+    localStorage.setItem(KEYS.QUEUED_SCANS, JSON.stringify(items))
+  } catch {
+    // Ignore quota errors
+  }
 }
 
 export function loadArchives(): DayArchive[] {

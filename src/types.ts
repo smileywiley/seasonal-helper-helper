@@ -31,6 +31,7 @@ export interface PackageItem {
   address: string
   zone: CarZone
   pin?: CarPin
+  photoUrl?: string
   status: PackageStatus
   rawOcrText?: string
   createdAt: number

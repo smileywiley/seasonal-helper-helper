@@ -12,11 +12,13 @@ import {
   loadArchives,
   loadDefaultZone,
   loadPackages,
+  loadQueuedScans,
   loadTheme,
   loadVehicleType,
   saveArchives,
   saveDefaultZone,
   savePackages,
+  saveQueuedScans,
   saveTheme,
   saveVehicleType,
 } from './lib/storage'
@@ -60,7 +62,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<Tab>('find')
   const [toast, setToast] = useState<ToastState | null>(null)
   const [modal, setModal] = useState<ModalState | null>(null)
-  const [queuedItems, setQueuedItems] = useState<QueuedScanItem[]>([])
+  const [queuedItems, setQueuedItems] = useState<QueuedScanItem[]>(() => loadQueuedScans())
   const [showBulkReview, setShowBulkReview] = useState(false)
   const [zonePickerPkg, setZonePickerPkg] = useState<PackageItem | null>(null)
   const [showShare, setShowShare] = useState(false)
@@ -68,6 +70,10 @@ export function App() {
   useEffect(() => {
     savePackages(packages)
   }, [packages])
+
+  useEffect(() => {
+    saveQueuedScans(queuedItems)
+  }, [queuedItems])
 
   useEffect(() => {
     saveArchives(archives)
@@ -140,6 +146,7 @@ export function App() {
       address: pkg.address,
       zone: pkg.zone,
       pin: pkg.pin,
+      previewUrl: pkg.photoUrl,
       candidateLines: [],
     })
   }
@@ -167,6 +174,7 @@ export function App() {
                 address: data.address,
                 zone: data.zone,
                 pin: data.pin,
+                photoUrl: modal.previewUrl ?? p.photoUrl,
               }
             : p,
         ),
@@ -182,6 +190,7 @@ export function App() {
         address: data.address,
         zone: data.zone,
         pin: data.pin,
+        photoUrl: modal?.previewUrl,
         status: 'in-car',
         createdAt: Date.now(),
       }
@@ -517,6 +526,7 @@ export function App() {
               address: it.address.trim(),
               zone: it.zone,
               pin: it.pin,
+              photoUrl: it.previewUrl,
               status: 'in-car',
               rawOcrText: it.rawText,
               createdAt: now + idx,
