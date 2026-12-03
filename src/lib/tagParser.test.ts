@@ -65,4 +65,24 @@ describe('parseDailyTagText', () => {
     expect(parsed.name).toBe('MARCUS VANCE')
     expect(parsed.address).toBe('742 EVERGREEN TER')
   })
+
+  it('parses realistic PAL sticker with RES, date, 1 OF 2, and WT noise', () => {
+    const palSample = `
+      RES
+      12/02/26
+      1 OF 2
+      12A-8699
+      SARAH JENKINS
+      1428 OAKRIDGE DR
+      PORTLAND, OR 97205
+      WT 4.2
+      PAL
+    `
+    const parsed = parseDailyTagText(palSample)
+    expect(parsed.prefix).toBe('12A')
+    expect(parsed.code).toBe('8699')
+    expect(parsed.fullTag).toBe('12A-8699')
+    expect(parsed.name).toBe('SARAH JENKINS')
+    expect(parsed.address).toBe('1428 OAKRIDGE DR, PORTLAND, OR 97205')
+  })
 })

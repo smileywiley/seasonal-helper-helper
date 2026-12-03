@@ -119,50 +119,99 @@ export function playScanBeep(): void {
  */
 export function generateSampleStickerCanvas(): HTMLCanvasElement {
   const samples = [
-    { tag: 'R2B-8042', name: 'SARAH JENKINS', street: '1428 OAKRIDGE DR', city: 'PORTLAND, OR 97205' },
-    { tag: '412-1049', name: 'MARCUS VANCE', street: '742 EVERGREEN TER', city: 'SEATTLE, WA 98101' },
-    { tag: 'A7C-3391', name: 'ELENA ROSTOVA', street: '519 PINEHURST LN', city: 'TACOMA, WA 98402' },
+    {
+      service: 'RES',
+      date: '12/02/26',
+      tag: '12A-8699',
+      name: 'SARAH JENKINS',
+      street: '1428 OAKRIDGE DR',
+      city: 'PORTLAND, OR 97205',
+      pkg: '1 OF 2',
+      wt: 'WT 4.2',
+    },
+    {
+      service: 'GND',
+      date: '12/02/26',
+      tag: 'R2B-8042',
+      name: 'MARCUS VANCE',
+      street: '742 EVERGREEN TER',
+      city: 'SEATTLE, WA 98101',
+      pkg: '1 OF 1',
+      wt: 'WT 8.5',
+    },
+    {
+      service: 'COM',
+      date: '12/02/26',
+      tag: '412-1049',
+      name: 'ELENA ROSTOVA',
+      street: '519 PINEHURST LN',
+      city: 'TACOMA, WA 98402',
+      pkg: '2 OF 3',
+      wt: 'WT 11.0',
+    },
   ]
   const pick = samples[Math.floor(Math.random() * samples.length)]
 
   const canvas = document.createElement('canvas')
-  canvas.width = 720
-  canvas.height = 420
+  canvas.width = 760
+  canvas.height = 440
   const ctx = canvas.getContext('2d')!
 
-  // Thermal sticker background
+  // Thermal white sticker background
   ctx.fillStyle = '#fafaf9'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
-  // Border
+  // Outer sticker border
   ctx.strokeStyle = '#d6d3d1'
   ctx.lineWidth = 4
-  ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32)
+  ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28)
 
-  // Header bar
+  // Top bar: Service pill + Date
   ctx.fillStyle = '#1c1917'
-  ctx.font = 'bold 24px monospace'
-  ctx.fillText('PAL LABEL', 42, 64)
+  ctx.fillRect(36, 34, 86, 40)
+  ctx.fillStyle = '#fafaf9'
+  ctx.font = '900 26px monospace'
+  ctx.fillText(pick.service, 50, 63)
 
-  // Big xxx-yyyy
-  ctx.font = '900 72px monospace'
-  ctx.fillText(pick.tag, 42, 152)
+  ctx.fillStyle = '#1c1917'
+  ctx.font = 'bold 26px monospace'
+  ctx.fillText(pick.date, 142, 63)
+  ctx.fillText(pick.pkg, 590, 63)
 
-  // Divider
+  // Big bold PAL xxx-HIN
+  ctx.font = '900 84px monospace'
+  ctx.fillText(pick.tag, 36, 164)
+
+  // Decorative mini barcode on right side
+  const bars = [4, 2, 6, 3, 2, 5, 2, 4, 6, 2, 3, 5, 2, 4, 2, 6, 3, 2, 5]
+  let bx = 560
+  for (let i = 0; i < bars.length; i++) {
+    if (i % 2 === 0) {
+      ctx.fillRect(bx, 96, bars[i] * 2, 74)
+    }
+    bx += bars[i] * 2 + 3
+  }
+
+  // Divider line
   ctx.strokeStyle = '#1c1917'
   ctx.lineWidth = 3
   ctx.beginPath()
-  ctx.moveTo(42, 178)
-  ctx.lineTo(canvas.width - 42, 178)
+  ctx.moveTo(36, 192)
+  ctx.lineTo(canvas.width - 36, 192)
   ctx.stroke()
 
-  // Name & Address
+  // Recipient Name & Address
   ctx.font = 'bold 34px sans-serif'
-  ctx.fillText(pick.name, 42, 236)
+  ctx.fillText(pick.name, 36, 246)
 
   ctx.font = '600 30px sans-serif'
-  ctx.fillText(pick.street, 42, 290)
-  ctx.fillText(pick.city, 42, 336)
+  ctx.fillText(pick.street, 36, 298)
+  ctx.fillText(pick.city, 36, 344)
+
+  // Footer weight
+  ctx.font = 'bold 22px monospace'
+  ctx.fillText(pick.wt, 36, 396)
+  ctx.fillText('PAL', 668, 396)
 
   return canvas
 }

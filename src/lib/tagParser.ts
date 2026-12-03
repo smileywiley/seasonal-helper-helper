@@ -11,7 +11,10 @@ export interface ParsedTagResult {
 const NOISE_PATTERNS = [
   /^\s*$/,
   /^1Z[A-Z0-9]{6,}/i, // UPS tracking number
-  /^(UPS|PAL|SPA|HIN|STOP|ROUTE|RTE|PKG|WT|LBS|DATE|SEQ|TRK)\b[:#\s-]*$/i,
+  /^(UPS|PAL|SPA|HIN|STOP|ROUTE|RTE|PKG|WT|LBS|DATE|SEQ|TRK|RES|COM|GND|AIR|NDA|2DA|3DS|RFID|BROWN)\b[:#\s-]*$/i,
+  /^\d+\s+OF\s+\d+$/i, // e.g. 1 OF 2
+  /^(WT|LBS)\s*[:.]?\s*\d+(\.\d+)?$/i,
+  /^(MON|TUE|WED|THU|FRI|SAT|SUN)\b/i,
   /^\d{1,2}\/\d{1,2}\/\d{2,4}$/, // dates like 12/02/2026
 ]
 
