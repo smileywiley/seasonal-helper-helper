@@ -1,12 +1,18 @@
 import { Camera, ClipboardList, Moon, PackageCheck, QrCode, Search, Sun, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { BulkReviewModal, createQueuedScanItem, type QueuedScanItem } from './components/BulkReviewModal'
+import {
+  BulkReviewModal,
+  createPendingPhotoItem,
+  createQueuedScanItem,
+  type QueuedScanItem,
+} from './components/BulkReviewModal'
 import { CarZoneDiagram } from './components/CarZoneDiagram'
 import { FindView } from './components/FindView'
 import { ReviewModal } from './components/ReviewModal'
 import { ScannerView } from './components/ScannerView'
 import { ShareModal } from './components/ShareModal'
 import { ShiftView } from './components/ShiftView'
+import { recognizeDataUrlText } from './lib/ocr'
 import {
   createDayArchive,
   loadArchives,
@@ -22,7 +28,7 @@ import {
   saveTheme,
   saveVehicleType,
 } from './lib/storage'
-import { formatTag, type ParsedTagResult } from './lib/tagParser'
+import { formatTag, parseDailyTagText, type ParsedTagResult } from './lib/tagParser'
 import {
   type CarPin,
   type CarZone,
@@ -64,6 +70,8 @@ export function App() {
   const [modal, setModal] = useState<ModalState | null>(null)
   const [queuedItems, setQueuedItems] = useState<QueuedScanItem[]>(() => loadQueuedScans())
   const [showBulkReview, setShowBulkReview] = useState(false)
+  const [isBatchProcessing, setIsBatchProcessing] = useState(false)
+  const [batchProgress, setBatchProgress] = useState('')
   const [zonePickerPkg, setZonePickerPkg] = useState<PackageItem | null>(null)
   const [showShare, setShowShare] = useState(false)
 
@@ -335,6 +343,8 @@ export function App() {
         {activeTab === 'scan' && (
           <ScannerView
             queuedItems={queuedItems}
+            isBatchProcessing={isBatchProcessing}
+            batchProgress={batchProgress}
             onScanReview={openNewReview}
             onQueueScan={(parsed, previewUrl) => {
               const item = createQueuedScanItem(parsed, defaultZone, previewUrl)
@@ -342,9 +352,53 @@ export function App() {
               const label = item.code ? formatTag(item.prefix, item.code) : 'PAL'
               showToast(`Queued ${label} (${queuedItems.length + 1} in batch)`)
             }}
+            onQueuePhoto={(previewUrl) => {
+              const item = createPendingPhotoItem(defaultZone, previewUrl)
+              setQueuedItems((prev) => [...prev, item])
+            }}
             onAutoCapture={handleAutoCapture}
             onManualEntry={openManualModal}
-            onOpenBulkReview={() => setShowBulkReview(true)}
+            onOpenBulkReview={() => {
+              const pendingIndices = queuedItems
+                .map((it, idx) => (it.ocrDone === false && it.previewUrl ? idx : -1))
+                .filter((idx) => idx !== -1)
+
+              if (pendingIndices.length === 0) {
+                setShowBulkReview(true)
+                return
+              }
+
+              setIsBatchProcessing(true)
+              void (async () => {
+                const updated = [...queuedItems]
+                for (let step = 0; step < pendingIndices.length; step++) {
+                  const idx = pendingIndices[step]
+                  setBatchProgress(`Reading PAL ${step + 1} of ${pendingIndices.length}…`)
+                  const item = updated[idx]
+                  if (item.previewUrl) {
+                    try {
+                      const text = await recognizeDataUrlText(item.previewUrl)
+                      const parsed = parseDailyTagText(text)
+                      updated[idx] = {
+                        ...item,
+                        prefix: parsed.prefix,
+                        code: parsed.code,
+                        name: parsed.name,
+                        address: parsed.address,
+                        rawText: parsed.rawText,
+                        ocrDone: true,
+                      }
+                    } catch {
+                      updated[idx] = { ...item, ocrDone: true }
+                    }
+                  }
+                }
+                setQueuedItems(updated)
+                setIsBatchProcessing(false)
+                setBatchProgress('')
+                setShowBulkReview(true)
+              })()
+            }}
             onClearQueue={() => setQueuedItems([])}
           />
         )}

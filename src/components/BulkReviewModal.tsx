@@ -14,6 +14,20 @@ export interface QueuedScanItem {
   pin?: CarPin
   previewUrl?: string
   rawText?: string
+  ocrDone?: boolean
+}
+
+export function createPendingPhotoItem(defaultZone: CarZone, previewUrl: string): QueuedScanItem {
+  return {
+    id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    prefix: '',
+    code: '',
+    name: '',
+    address: '',
+    zone: defaultZone,
+    previewUrl,
+    ocrDone: false,
+  }
 }
 
 export function createQueuedScanItem(parsed: ParsedTagResult, defaultZone: CarZone, previewUrl?: string): QueuedScanItem {
@@ -26,6 +40,7 @@ export function createQueuedScanItem(parsed: ParsedTagResult, defaultZone: CarZo
     zone: defaultZone,
     previewUrl,
     rawText: parsed.rawText,
+    ocrDone: true,
   }
 }
 

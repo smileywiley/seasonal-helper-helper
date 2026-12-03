@@ -24,8 +24,11 @@ import type { QueuedScanItem } from './BulkReviewModal'
 
 interface ScannerViewProps {
   queuedItems: QueuedScanItem[]
+  isBatchProcessing?: boolean
+  batchProgress?: string
   onScanReview: (parsed: ParsedTagResult, previewUrl?: string) => void
   onQueueScan: (parsed: ParsedTagResult, previewUrl?: string) => void
+  onQueuePhoto: (previewUrl: string) => void
   onAutoCapture: (parsed: ParsedTagResult) => void
   onManualEntry: () => void
   onOpenBulkReview: () => void
@@ -34,8 +37,11 @@ interface ScannerViewProps {
 
 export function ScannerView({
   queuedItems,
+  isBatchProcessing = false,
+  batchProgress = '',
   onScanReview,
   onQueueScan,
+  onQueuePhoto,
   onAutoCapture,
   onManualEntry,
   onOpenBulkReview,
@@ -161,9 +167,19 @@ export function ScannerView({
   )
 
   const handleSnap = async () => {
-    if (isProcessing || cameraState !== 'ready') return
+    if (cameraState !== 'ready') return
+    if (!bulkMode && isProcessing) return
     const canvas = captureGuideCanvas()
     if (!canvas) return
+
+    if (bulkMode) {
+      const previewUrl = createPreviewDataUrl(canvas)
+      playScanBeep()
+      navigator.vibrate?.(40)
+      onQueuePhoto(previewUrl)
+      setStatusHint(`Photo #${queuedItems.length + 1} saved! Snap next…`)
+      return
+    }
 
     setIsProcessing(true)
     setStatusHint('Reading PAL…')
@@ -174,7 +190,7 @@ export function ScannerView({
       playScanBeep()
       navigator.vibrate?.(50)
       dispatchParsedScan(parsed, previewUrl)
-      setStatusHint(bulkMode ? 'Queued! Scan next PAL…' : 'Align the PAL sticker inside the frame')
+      setStatusHint('Align the PAL sticker inside the frame')
     } catch (err) {
       const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : JSON.stringify(err)
       setStatusHint(`Scan error: ${msg}`)
@@ -245,6 +261,28 @@ export function ScannerView({
     if (!file) return
     e.target.value = ''
 
+    if (bulkMode) {
+      try {
+        const bitmap = await createImageBitmap(file)
+        const canvas = document.createElement('canvas')
+        canvas.width = bitmap.width
+        canvas.height = bitmap.height
+        const ctx = canvas.getContext('2d')
+        if (ctx) {
+          ctx.drawImage(bitmap, 0, 0)
+          const previewUrl = createPreviewDataUrl(canvas)
+          playScanBeep()
+          onQueuePhoto(previewUrl)
+          setStatusHint(`Photo #${queuedItems.length + 1} saved!`)
+        }
+        bitmap.close()
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Could not read image'
+        setStatusHint(`Photo error: ${msg}`)
+      }
+      return
+    }
+
     setIsProcessing(true)
     setStatusHint('Reading uploaded photo…')
     try {
@@ -252,7 +290,7 @@ export function ScannerView({
       const parsed = parseDailyTagText(text)
       playScanBeep()
       dispatchParsedScan(parsed, previewUrl)
-      setStatusHint(bulkMode ? 'Queued! Ready for next…' : 'Align the PAL sticker inside the frame')
+      setStatusHint('Align the PAL sticker inside the frame')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not read image'
       setStatusHint(`Photo error: ${msg}`)
@@ -415,12 +453,16 @@ export function ScannerView({
         {cameraState === 'ready' ? (
           <button
             type="button"
-            disabled={isProcessing}
+            disabled={!bulkMode && isProcessing}
             onClick={() => void handleSnap()}
             className="flex items-center justify-center gap-2.5 rounded-2xl bg-amber-500 py-4 text-base font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
           >
-            {isProcessing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
-            {isProcessing ? 'Reading PAL…' : 'Tap to Scan PAL'}
+            {!bulkMode && isProcessing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
+            {bulkMode
+              ? `Snap Photo${queuedItems.length > 0 ? ` (${queuedItems.length})` : ''}`
+              : isProcessing
+                ? 'Reading PAL…'
+                : 'Tap to Scan PAL'}
           </button>
         ) : (
           <button
@@ -437,7 +479,7 @@ export function ScannerView({
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            disabled={isProcessing}
+            disabled={!bulkMode && isProcessing}
             onClick={() => fileInputRef.current?.click()}
             className="flex items-center justify-center gap-2 rounded-xl bg-stone-200 dark:bg-stone-800 py-3.5 text-sm font-semibold text-stone-900 dark:text-stone-100 active:scale-[0.98] transition"
           >
@@ -457,8 +499,15 @@ export function ScannerView({
 
         <button
           type="button"
-          disabled={isProcessing}
+          disabled={!bulkMode && isProcessing}
           onClick={() => {
+            if (bulkMode) {
+              const canvas = generateSampleStickerCanvas()
+              const previewUrl = createPreviewDataUrl(canvas)
+              playScanBeep()
+              onQueuePhoto(previewUrl)
+              return
+            }
             if (isProcessing) return
             setIsProcessing(true)
             setStatusHint('Running OCR on sample PAL…')
@@ -470,7 +519,7 @@ export function ScannerView({
                 const parsed = parseDailyTagText(text)
                 playScanBeep()
                 dispatchParsedScan(parsed, previewUrl)
-                setStatusHint(bulkMode ? 'Queued! Ready for next…' : 'Align the PAL sticker inside the frame')
+                setStatusHint('Align the PAL sticker inside the frame')
               } catch (err) {
                 const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : JSON.stringify(err)
                 setStatusHint(`OCR error: ${msg}`)
@@ -481,12 +530,16 @@ export function ScannerView({
           }}
           className="flex items-center justify-center gap-2 rounded-xl border border-stone-300 dark:border-stone-700 py-2.5 text-xs font-semibold text-stone-600 dark:text-stone-300 disabled:opacity-50 active:scale-[0.98] transition"
         >
-          {isProcessing ? (
+          {!bulkMode && isProcessing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-500" />
           ) : (
             <FlaskConical className="h-3.5 w-3.5 text-amber-500" />
           )}
-          {isProcessing ? statusHint : 'Test OCR with Sample PAL'}
+          {!bulkMode && isProcessing
+            ? statusHint
+            : bulkMode
+              ? 'Queue Sample PAL Photo'
+              : 'Test OCR with Sample PAL'}
         </button>
 
         {(statusHint.startsWith('OCR error:') || statusHint.startsWith('Photo error:')) && (
@@ -503,8 +556,9 @@ export function ScannerView({
             </span>
             <button
               type="button"
+              disabled={isBatchProcessing}
               onClick={onClearQueue}
-              className="text-xs font-semibold text-stone-500 hover:text-stone-800 dark:text-stone-400"
+              className="text-xs font-semibold text-stone-500 hover:text-stone-800 dark:text-stone-400 disabled:opacity-40"
             >
               Clear
             </button>
@@ -515,6 +569,7 @@ export function ScannerView({
               <button
                 key={item.id}
                 type="button"
+                disabled={isBatchProcessing}
                 onClick={onOpenBulkReview}
                 className="shrink-0 flex items-center gap-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 p-1.5 pr-2.5 active:scale-95 transition"
               >
@@ -526,7 +581,12 @@ export function ScannerView({
                   />
                 )}
                 <span className="font-mono text-xs font-bold text-stone-800 dark:text-stone-200">
-                  #{idx + 1} {item.code ? formatTag(item.prefix, item.code) : 'No HIN'}
+                  #{idx + 1}{' '}
+                  {item.ocrDone === false
+                    ? 'Photo'
+                    : item.code
+                      ? formatTag(item.prefix, item.code)
+                      : 'No HIN'}
                 </span>
               </button>
             ))}
@@ -534,11 +594,21 @@ export function ScannerView({
 
           <button
             type="button"
+            disabled={isBatchProcessing}
             onClick={onOpenBulkReview}
-            className="flex items-center justify-center gap-2 rounded-xl bg-amber-500 py-3 text-sm font-extrabold text-stone-950 shadow-sm active:scale-[0.98] transition"
+            className="flex items-center justify-center gap-2 rounded-xl bg-amber-500 py-3 text-sm font-extrabold text-stone-950 shadow-sm active:scale-[0.98] disabled:opacity-70 transition"
           >
-            <Check className="h-4 w-4" />
-            Review &amp; Confirm ({queuedItems.length})
+            {isBatchProcessing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>{batchProgress || 'Reading PALs…'}</span>
+              </>
+            ) : (
+              <>
+                <Check className="h-4 w-4" />
+                <span>Review &amp; Confirm ({queuedItems.length})</span>
+              </>
+            )}
           </button>
         </div>
       )}

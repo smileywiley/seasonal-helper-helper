@@ -109,6 +109,22 @@ export async function recognizeImageFile(file: File): Promise<{ text: string; pr
   return { text, previewUrl }
 }
 
+export async function recognizeDataUrlText(dataUrl: string): Promise<string> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image()
+    el.onload = () => resolve(el)
+    el.onerror = () => reject(new Error('Failed to load queued photo'))
+    el.src = dataUrl
+  })
+  const canvas = document.createElement('canvas')
+  canvas.width = img.naturalWidth || img.width
+  canvas.height = img.naturalHeight || img.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Could not create canvas context')
+  ctx.drawImage(img, 0, 0)
+  return recognizeCanvasText(canvas)
+}
+
 /**
  * Plays a short confirmation beep using Web Audio API (no external audio file needed).
  */
