@@ -19,7 +19,6 @@ interface ShiftViewProps {
 export function ShiftView({
   packages,
   archives,
-  defaultZone,
   vehicleType,
   onChangeDefaultZone,
   onChangeVehicleType,
@@ -33,13 +32,10 @@ export function ShiftView({
   const delivered = packages.filter((p) => p.status === 'delivered')
   const nonDeliverable = packages.filter((p) => p.status === 'non-deliverable')
 
-  const inCarZoneCounts = useMemo(() => {
-    const counts: Partial<Record<CarZone, number>> = {}
-    for (const p of inCar) {
-      counts[p.zone] = (counts[p.zone] ?? 0) + 1
-    }
-    return counts
-  }, [inCar])
+  const inCarPins = useMemo(
+    () => inCar.map((p) => p.pin).filter((p): p is NonNullable<typeof p> => Boolean(p)),
+    [inCar],
+  )
 
   return (
     <div className="flex flex-col gap-4">
@@ -68,20 +64,20 @@ export function ShiftView({
         </div>
       </div>
 
-      {/* Vehicle Outline & Default Location Diagram */}
+      {/* Vehicle Outline & In-Car Heatmap Diagram */}
       <div className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 shadow-xs">
         <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 mb-1">
-          Vehicle Layout &amp; Default Area
+          Vehicle Layout
         </h3>
         <p className="text-xs text-stone-500 dark:text-stone-400 mb-3">
-          Choose your vehicle outline and default area for new scans (numbers show packages currently in car).
+          Choose your vehicle outline. Glowing circles show where your {inCar.length} in-car packages are placed.
         </p>
         <CarZoneDiagram
-          selectedZone={defaultZone}
+          pin={undefined}
           vehicleType={vehicleType}
-          onSelectZone={onChangeDefaultZone}
+          onChangePin={() => onChangeDefaultZone('none')}
           onChangeVehicleType={onChangeVehicleType}
-          zoneCounts={inCarZoneCounts}
+          extraPins={inCarPins}
         />
       </div>
 

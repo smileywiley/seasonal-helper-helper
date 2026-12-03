@@ -17,6 +17,11 @@ export type PackageStatus = 'in-car' | 'delivered' | 'non-deliverable'
 
 export type ThemeMode = 'dark' | 'light'
 
+export interface CarPin {
+  x: number // 0..100 percentage across diagram width
+  y: number // 0..100 percentage across diagram height
+}
+
 export interface PackageItem {
   id: string
   prefix: string // xxx (e.g. "412" or "R2B")
@@ -25,6 +30,7 @@ export interface PackageItem {
   name: string
   address: string
   zone: CarZone
+  pin?: CarPin
   status: PackageStatus
   rawOcrText?: string
   createdAt: number

@@ -21,6 +21,7 @@ import {
 } from './lib/storage'
 import { formatTag, type ParsedTagResult } from './lib/tagParser'
 import {
+  type CarPin,
   type CarZone,
   type DayArchive,
   type PackageItem,
@@ -39,6 +40,7 @@ interface ModalState {
   name: string
   address: string
   zone: CarZone
+  pin?: CarPin
   candidateLines: string[]
   previewUrl?: string
 }
@@ -134,6 +136,7 @@ export function App() {
       name: pkg.name,
       address: pkg.address,
       zone: pkg.zone,
+      pin: pkg.pin,
       candidateLines: [],
     })
   }
@@ -144,6 +147,7 @@ export function App() {
     name: string
     address: string
     zone: CarZone
+    pin?: CarPin
   }) => {
     const fullTag = formatTag(data.prefix, data.code)
 
@@ -159,6 +163,7 @@ export function App() {
                 name: data.name,
                 address: data.address,
                 zone: data.zone,
+                pin: data.pin,
               }
             : p,
         ),
@@ -173,6 +178,7 @@ export function App() {
         name: data.name,
         address: data.address,
         zone: data.zone,
+        pin: data.pin,
         status: 'in-car',
         createdAt: Date.now(),
       }
@@ -228,11 +234,6 @@ export function App() {
       ),
     )
     showToast(`Marked ${ids.length} packages delivered`)
-  }
-
-  const handleSelectZoneForPkg = (id: string, zone: CarZone) => {
-    setPackages((prev) => prev.map((p) => (p.id === id ? { ...p, zone } : p)))
-    setZonePickerPkg(null)
   }
 
   const handleDeletePackage = (id: string) => {
@@ -418,6 +419,7 @@ export function App() {
           initialName={modal.name}
           initialAddress={modal.address}
           initialZone={modal.zone}
+          initialPin={modal.pin}
           vehicleType={vehicleType}
           onChangeVehicleType={setVehicleType}
           candidateLines={modal.candidateLines}
@@ -453,11 +455,30 @@ export function App() {
             </div>
 
             <CarZoneDiagram
-              selectedZone={zonePickerPkg.zone}
+              pin={zonePickerPkg.pin}
               vehicleType={vehicleType}
-              onSelectZone={(z) => handleSelectZoneForPkg(zonePickerPkg.id, z)}
+              onChangePin={(nextPin) => {
+                setZonePickerPkg((prev) =>
+                  prev ? { ...prev, pin: nextPin, zone: nextPin ? 'other' : 'none' } : null,
+                )
+                setPackages((prev) =>
+                  prev.map((p) =>
+                    p.id === zonePickerPkg.id
+                      ? { ...p, pin: nextPin, zone: nextPin ? 'other' : 'none' }
+                      : p,
+                  ),
+                )
+              }}
               onChangeVehicleType={setVehicleType}
             />
+
+            <button
+              type="button"
+              onClick={() => setZonePickerPkg(null)}
+              className="mt-3 w-full rounded-2xl bg-amber-500 py-3.5 text-sm font-extrabold text-stone-950 active:scale-[0.98] transition"
+            >
+              Done
+            </button>
           </div>
         </div>
       )}

@@ -1,7 +1,7 @@
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Info, X } from 'lucide-react'
 import { useState } from 'react'
 import { formatTag } from '../lib/tagParser'
-import { getZoneOption, type CarZone, type PackageItem, type VehicleType } from '../types'
+import { getZoneOption, type CarPin, type CarZone, type PackageItem, type VehicleType } from '../types'
 import { CarZoneDiagram } from './CarZoneDiagram'
 
 interface ReviewModalProps {
@@ -10,6 +10,7 @@ interface ReviewModalProps {
   initialName: string
   initialAddress: string
   initialZone: CarZone
+  initialPin?: CarPin
   vehicleType: VehicleType
   onChangeVehicleType: (vehicle: VehicleType) => void
   candidateLines?: string[]
@@ -22,6 +23,7 @@ interface ReviewModalProps {
     name: string
     address: string
     zone: CarZone
+    pin?: CarPin
   }) => void
   onClose: () => void
 }
@@ -32,6 +34,7 @@ export function ReviewModal({
   initialName,
   initialAddress,
   initialZone,
+  initialPin,
   vehicleType,
   onChangeVehicleType,
   candidateLines = [],
@@ -46,6 +49,7 @@ export function ReviewModal({
   const [name, setName] = useState(initialName)
   const [address, setAddress] = useState(initialAddress)
   const [zone, setZone] = useState<CarZone>(initialZone)
+  const [pin, setPin] = useState<CarPin | undefined>(initialPin)
   const [showOcrLines, setShowOcrLines] = useState(false)
 
   const trimmedCode = code.trim()
@@ -71,7 +75,8 @@ export function ReviewModal({
       code: trimmedCode,
       name: name.trim(),
       address: address.trim(),
-      zone,
+      zone: pin ? (zone === 'none' ? 'other' : zone) : 'none',
+      pin,
     })
   }
 
@@ -162,9 +167,12 @@ export function ReviewModal({
               Where in Car?
             </label>
             <CarZoneDiagram
-              selectedZone={zone}
+              pin={pin}
               vehicleType={vehicleType}
-              onSelectZone={setZone}
+              onChangePin={(nextPin) => {
+                setPin(nextPin)
+                setZone(nextPin ? 'other' : 'none')
+              }}
               onChangeVehicleType={onChangeVehicleType}
               compact
             />

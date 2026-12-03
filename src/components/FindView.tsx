@@ -15,9 +15,7 @@ import {
 import { useMemo, useState } from 'react'
 import { filterPackages } from '../lib/storage'
 import {
-  CAR_ZONES,
   getZoneOption,
-  type CarZone,
   type PackageItem,
   type PackageStatus,
   type VehicleType,
@@ -47,7 +45,6 @@ export function FindView({
 }: FindViewProps) {
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | PackageStatus>('in-car')
-  const [zoneFilter, setZoneFilter] = useState<CarZone | 'all'>('all')
   const [showNumpad, setShowNumpad] = useState(true)
 
   const inCarCount = useMemo(() => packages.filter((p) => p.status === 'in-car').length, [packages])
@@ -68,8 +65,8 @@ export function FindView({
   }, [packages])
 
   const results = useMemo(
-    () => filterPackages(packages, query, statusFilter, zoneFilter),
-    [packages, query, statusFilter, zoneFilter],
+    () => filterPackages(packages, query, statusFilter, 'all'),
+    [packages, query, statusFilter],
   )
 
   const matchingInCarIds = useMemo(
@@ -207,40 +204,6 @@ export function FindView({
         </button>
       </div>
 
-      {/* Zone Filter Pills */}
-      {packages.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => setZoneFilter('all')}
-            className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition ${
-              zoneFilter === 'all'
-                ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                : 'border-stone-200 dark:border-stone-800 text-stone-500 dark:text-stone-400'
-            }`}
-          >
-            All Zones
-          </button>
-          {CAR_ZONES.map((z) => {
-            const label = getZoneOption(z.id, vehicleType).shortLabel
-            return (
-              <button
-                key={z.id}
-                type="button"
-                onClick={() => setZoneFilter(zoneFilter === z.id ? 'all' : z.id)}
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition ${
-                  zoneFilter === z.id
-                    ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                    : 'border-stone-200 dark:border-stone-800 text-stone-500 dark:text-stone-400'
-                }`}
-              >
-                {label}
-              </button>
-            )
-          })}
-        </div>
-      )}
-
       {/* Multi-package Drop-Off Area Banner */}
       {query.trim().length >= 3 && matchingInCarIds.length > 1 && (
         <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5">
@@ -313,7 +276,7 @@ export function FindView({
                         aria-label={`Car area: ${zoneInfo.label}. Tap to change.`}
                         className="shrink-0 active:scale-95 transition"
                       >
-                        <MiniCarZoneIcon zone={pkg.zone} vehicleType={vehicleType} />
+                        <MiniCarZoneIcon pin={pkg.pin} zone={pkg.zone} vehicleType={vehicleType} />
                       </button>
 
                       <div className="font-mono tracking-tight leading-none">
