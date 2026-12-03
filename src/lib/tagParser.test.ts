@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { extractDailyTag, parseDailyTagText } from './tagParser'
+
+describe('extractDailyTag', () => {
+  it('extracts standard xxx-yyyy format', () => {
+    const res = extractDailyTag('412-8042\nJANE DOE\n123 MAIN ST')
+    expect(res.prefix).toBe('412')
+    expect(res.code).toBe('8042')
+  })
+
+  it('handles spaces or en-dashes around separator', () => {
+    const res = extractDailyTag('PAL 105 – 0039')
+    expect(res.prefix).toBe('105')
+    expect(res.code).toBe('0039')
+  })
+
+  it('normalizes OCR character confusions like O and l', () => {
+    const res = extractDailyTag('4lO-8O42')
+    expect(res.prefix).toBe('410')
+    expect(res.code).toBe('8042')
+  })
+
+  it('does not mistake a 10-digit phone number tail for xxx-yyyy', () => {
+    const res = extractDailyTag('TEL: 800-555-1234\n218-9901')
+    expect(res.prefix).toBe('218')
+    expect(res.code).toBe('9901')
+  })
+})
+
+describe('parseDailyTagText', () => {
+  it('extracts tag, name, and multi-line address from a daily sticker', () => {
+    const sample = `
+      412-8042
+      SARAH JENKINS
+      1428 OAKRIDGE DR
+      APT 4B
+      PORTLAND, OR 97205
+    `
+    const parsed = parseDailyTagText(sample)
+    expect(parsed.fullTag).toBe('412-8042')
+    expect(parsed.name).toBe('SARAH JENKINS')
+    expect(parsed.address).toBe('1428 OAKRIDGE DR, APT 4B, PORTLAND, OR 97205')
+  })
+
+  it('ignores 1Z tracking numbers and UPS header noise', () => {
+    const sample = `
+      UPS
+      1Z999AA10123456784
+      305-4419
+      MARCUS VANCE
+      742 EVERGREEN TER
+    `
+    const parsed = parseDailyTagText(sample)
+    expect(parsed.fullTag).toBe('305-4419')
+    expect(parsed.name).toBe('MARCUS VANCE')
+    expect(parsed.address).toBe('742 EVERGREEN TER')
+  })
+})

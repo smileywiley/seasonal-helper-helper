@@ -1,0 +1,243 @@
+import { AlertTriangle, Check, ChevronDown, ChevronUp, X } from 'lucide-react'
+import { useState } from 'react'
+import { formatTag } from '../lib/tagParser'
+import { CAR_ZONES, type CarZone, type PackageItem } from '../types'
+
+interface ReviewModalProps {
+  initialPrefix: string
+  initialCode: string
+  initialName: string
+  initialAddress: string
+  initialZone: CarZone
+  candidateLines?: string[]
+  previewUrl?: string
+  existingPackages: PackageItem[]
+  editingId?: string
+  onSave: (data: {
+    prefix: string
+    code: string
+    name: string
+    address: string
+    zone: CarZone
+  }) => void
+  onClose: () => void
+}
+
+export function ReviewModal({
+  initialPrefix,
+  initialCode,
+  initialName,
+  initialAddress,
+  initialZone,
+  candidateLines = [],
+  previewUrl,
+  existingPackages,
+  editingId,
+  onSave,
+  onClose,
+}: ReviewModalProps) {
+  const [prefix, setPrefix] = useState(initialPrefix)
+  const [code, setCode] = useState(initialCode)
+  const [name, setName] = useState(initialName)
+  const [address, setAddress] = useState(initialAddress)
+  const [zone, setZone] = useState<CarZone>(initialZone)
+  const [showOcrLines, setShowOcrLines] = useState(false)
+
+  const trimmedCode = code.trim()
+  const fullTag = formatTag(prefix, trimmedCode)
+
+  const duplicate = existingPackages.find(
+    (p) =>
+      p.id !== editingId &&
+      ((trimmedCode.length >= 3 && p.code === trimmedCode && (!prefix.trim() || p.prefix === prefix.trim())) ||
+        (fullTag && p.fullTag === fullTag)),
+  )
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!trimmedCode) return
+    onSave({
+      prefix: prefix.trim(),
+      code: trimmedCode,
+      name: name.trim(),
+      address: address.trim(),
+      zone,
+    })
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4">
+      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-5 py-4 backdrop-blur-md">
+          <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">
+            {editingId ? 'Edit Package' : 'Confirm Package Tag'}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full p-2 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
+          {previewUrl && (
+            <div className="overflow-hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-950 max-h-36 flex items-center justify-center">
+              <img src={previewUrl} alt="Scanned sticker preview" className="max-h-36 w-auto object-contain" />
+            </div>
+          )}
+
+          {duplicate && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-500" />
+              <div>
+                <p className="font-bold">Already in today&apos;s list: {duplicate.fullTag}</p>
+                <p className="opacity-85">
+                  Status: {duplicate.status === 'in-car' ? 'In Car' : 'Delivered'}
+                  {duplicate.name ? ` · ${duplicate.name}` : ''}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* xxx - yyyy inputs */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">
+              Daily Tag Number (xxx - yyyy)
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="xxx"
+                value={prefix}
+                onChange={(e) => setPrefix(e.target.value.replace(/[^\d]/g, ''))}
+                className="w-24 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3 py-3 text-center font-mono text-xl font-bold text-stone-700 dark:text-stone-300 focus:border-amber-500 focus:outline-none"
+              />
+              <span className="text-2xl font-bold text-stone-400">-</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={5}
+                required
+                autoFocus={!initialCode}
+                placeholder="yyyy"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, ''))}
+                className="flex-1 rounded-xl border-2 border-amber-500/60 bg-stone-50 dark:bg-stone-950 px-4 py-3 text-center font-mono text-2xl font-black tracking-widest text-stone-900 dark:text-amber-400 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Car Zone Picker */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">
+              Where in Car?
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {CAR_ZONES.map((z) => {
+                const active = zone === z.id
+                return (
+                  <button
+                    key={z.id}
+                    type="button"
+                    onClick={() => setZone(z.id)}
+                    className={`rounded-xl py-2.5 px-2 text-xs font-bold border transition active:scale-95 ${
+                      active
+                        ? 'bg-amber-500 text-stone-950 border-amber-500 shadow-sm'
+                        : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
+                    }`}
+                  >
+                    {z.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Name */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1">
+              Recipient Name (optional)
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Sarah Jenkins"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3.5 py-2.5 text-sm text-stone-900 dark:text-stone-100 focus:border-amber-500 focus:outline-none"
+            />
+          </div>
+
+          {/* Address */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1">
+              Address (optional)
+            </label>
+            <textarea
+              rows={2}
+              placeholder="e.g. 1428 Oakridge Dr"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3.5 py-2.5 text-sm text-stone-900 dark:text-stone-100 focus:border-amber-500 focus:outline-none resize-none"
+            />
+          </div>
+
+          {/* Collapsible OCR Detected Lines Helper */}
+          {candidateLines.length > 0 && (
+            <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950/60">
+              <button
+                type="button"
+                onClick={() => setShowOcrLines((v) => !v)}
+                className="flex w-full items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-stone-600 dark:text-stone-400"
+              >
+                <span>OCR Detected Lines ({candidateLines.length})</span>
+                {showOcrLines ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </button>
+              {showOcrLines && (
+                <div className="border-t border-stone-200 dark:border-stone-800 p-2.5 flex flex-col gap-1.5">
+                  {candidateLines.map((line, idx) => (
+                    <div
+                      key={`${line}-${idx}`}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-stone-900 px-2.5 py-1.5 text-xs border border-stone-200 dark:border-stone-800"
+                    >
+                      <span className="truncate text-stone-800 dark:text-stone-200">{line}</span>
+                      <div className="flex shrink-0 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setName(line)}
+                          className="rounded bg-stone-200 dark:bg-stone-800 px-2 py-0.5 font-semibold text-stone-800 dark:text-stone-200"
+                        >
+                          Name
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAddress((prev) => (prev ? `${prev}, ${line}` : line))}
+                          className="rounded bg-amber-500/20 px-2 py-0.5 font-semibold text-amber-800 dark:text-amber-300"
+                        >
+                          +Addr
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={!trimmedCode}
+            className="mt-1 flex items-center justify-center gap-2 rounded-2xl bg-amber-500 py-4 text-base font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
+          >
+            <Check className="h-5 w-5" />
+            {editingId ? 'Save Changes' : 'Add to Car'}
+          </button>
+        </form>
+      </div>
+    </div>
+  )
+}

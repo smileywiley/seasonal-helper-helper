@@ -1,0 +1,385 @@
+import { Camera, ClipboardList, Moon, PackageCheck, Search, Sun } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { FindView } from './components/FindView'
+import { ReviewModal } from './components/ReviewModal'
+import { ScannerView } from './components/ScannerView'
+import { ShiftView } from './components/ShiftView'
+import {
+  createDayArchive,
+  loadArchives,
+  loadDefaultZone,
+  loadPackages,
+  loadTheme,
+  saveArchives,
+  saveDefaultZone,
+  savePackages,
+  saveTheme,
+} from './lib/storage'
+import { formatTag, type ParsedTagResult } from './lib/tagParser'
+import { CAR_ZONES, type CarZone, type DayArchive, type PackageItem, type ThemeMode } from './types'
+
+type Tab = 'find' | 'scan' | 'shift'
+
+interface ModalState {
+  open: boolean
+  editingId?: string
+  prefix: string
+  code: string
+  name: string
+  address: string
+  zone: CarZone
+  candidateLines: string[]
+  previewUrl?: string
+}
+
+interface ToastState {
+  message: string
+  undoPackageId?: string
+}
+
+export function App() {
+  const [packages, setPackages] = useState<PackageItem[]>(() => loadPackages())
+  const [archives, setArchives] = useState<DayArchive[]>(() => loadArchives())
+  const [theme, setTheme] = useState<ThemeMode>(() => loadTheme())
+  const [defaultZone, setDefaultZone] = useState<CarZone>(() => loadDefaultZone())
+  const [activeTab, setActiveTab] = useState<Tab>(() => (loadPackages().length > 0 ? 'find' : 'scan'))
+  const [toast, setToast] = useState<ToastState | null>(null)
+  const [modal, setModal] = useState<ModalState | null>(null)
+
+  useEffect(() => {
+    savePackages(packages)
+  }, [packages])
+
+  useEffect(() => {
+    saveArchives(archives)
+  }, [archives])
+
+  useEffect(() => {
+    saveTheme(theme)
+    const root = document.documentElement
+    if (theme === 'dark') {
+      root.classList.add('dark')
+    } else {
+      root.classList.remove('dark')
+    }
+  }, [theme])
+
+  useEffect(() => {
+    saveDefaultZone(defaultZone)
+  }, [defaultZone])
+
+  const showToast = useCallback((message: string, undoPackageId?: string) => {
+    setToast({ message, undoPackageId })
+  }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  const inCarCount = packages.filter((p) => p.status === 'in-car').length
+  const deliveredCount = packages.filter((p) => p.status === 'delivered').length
+
+  const openNewReview = (parsed: ParsedTagResult, previewUrl?: string) => {
+    setModal({
+      open: true,
+      prefix: parsed.prefix,
+      code: parsed.code,
+      name: parsed.name,
+      address: parsed.address,
+      zone: defaultZone,
+      candidateLines: parsed.candidateLines,
+      previewUrl,
+    })
+  }
+
+  const openManualModal = () => {
+    setModal({
+      open: true,
+      prefix: '',
+      code: '',
+      name: '',
+      address: '',
+      zone: defaultZone,
+      candidateLines: [],
+    })
+  }
+
+  const openEditModal = (pkg: PackageItem) => {
+    setModal({
+      open: true,
+      editingId: pkg.id,
+      prefix: pkg.prefix,
+      code: pkg.code,
+      name: pkg.name,
+      address: pkg.address,
+      zone: pkg.zone,
+      candidateLines: [],
+    })
+  }
+
+  const handleSaveModal = (data: {
+    prefix: string
+    code: string
+    name: string
+    address: string
+    zone: CarZone
+  }) => {
+    const fullTag = formatTag(data.prefix, data.code)
+
+    if (modal?.editingId) {
+      setPackages((prev) =>
+        prev.map((p) =>
+          p.id === modal.editingId
+            ? {
+                ...p,
+                prefix: data.prefix,
+                code: data.code,
+                fullTag,
+                name: data.name,
+                address: data.address,
+                zone: data.zone,
+              }
+            : p,
+        ),
+      )
+      showToast(`Updated ${fullTag}`)
+    } else {
+      const newPkg: PackageItem = {
+        id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        prefix: data.prefix,
+        code: data.code,
+        fullTag,
+        name: data.name,
+        address: data.address,
+        zone: data.zone,
+        status: 'in-car',
+        createdAt: Date.now(),
+      }
+      setPackages((prev) => [newPkg, ...prev])
+      showToast(`Added ${fullTag} to car`)
+    }
+    setModal(null)
+  }
+
+  const handleAutoCapture = useCallback(
+    (parsed: ParsedTagResult) => {
+      const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+      const newPkg: PackageItem = {
+        id,
+        prefix: parsed.prefix,
+        code: parsed.code,
+        fullTag: parsed.fullTag,
+        name: parsed.name,
+        address: parsed.address,
+        zone: defaultZone,
+        status: 'in-car',
+        rawOcrText: parsed.rawText,
+        createdAt: Date.now(),
+      }
+      setPackages((prev) => [newPkg, ...prev])
+      showToast(`Auto-added ${parsed.fullTag}`, id)
+    },
+    [defaultZone, showToast],
+  )
+
+  const handleToggleDelivered = (id: string) => {
+    setPackages((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p
+        const nextStatus = p.status === 'in-car' ? 'delivered' : 'in-car'
+        return {
+          ...p,
+          status: nextStatus,
+          deliveredAt: nextStatus === 'delivered' ? Date.now() : undefined,
+        }
+      }),
+    )
+  }
+
+  const handleCycleZone = (id: string) => {
+    setPackages((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p
+        const idx = CAR_ZONES.findIndex((z) => z.id === p.zone)
+        const nextZone = CAR_ZONES[(idx + 1) % CAR_ZONES.length].id
+        return { ...p, zone: nextZone }
+      }),
+    )
+  }
+
+  const handleDeletePackage = (id: string) => {
+    setPackages((prev) => prev.filter((p) => p.id !== id))
+    showToast('Package removed')
+  }
+
+  const handleStartNewDay = () => {
+    if (packages.length > 0) {
+      const archive = createDayArchive(packages)
+      setArchives((prev) => [archive, ...prev])
+    }
+    setPackages([])
+    setActiveTab('scan')
+    showToast('Started new shift!')
+  }
+
+  const handleClearDelivered = () => {
+    setPackages((prev) => prev.filter((p) => p.status !== 'delivered'))
+    showToast('Cleared delivered packages')
+  }
+
+  const handleDeleteArchive = (id: string) => {
+    setArchives((prev) => prev.filter((a) => a.id !== id))
+  }
+
+  return (
+    <div className="min-h-dvh bg-stone-100 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex flex-col">
+      {/* Header */}
+      <header className="sticky top-0 z-30 border-b border-stone-200 dark:border-stone-800 bg-white/90 dark:bg-stone-950/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-stone-950 shadow-xs">
+              <PackageCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-extrabold leading-tight tracking-tight">Car Tag Tracker</h1>
+              <p className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+                <span className="text-amber-600 dark:text-amber-400">{inCarCount} in car</span>
+                {' · '}
+                <span className="text-emerald-600 dark:text-emerald-400">{deliveredCount} delivered</span>
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            className="rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900 p-2.5 text-stone-700 dark:text-stone-300 active:scale-95 transition"
+            aria-label="Toggle theme"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto w-full max-w-lg flex-1 px-4 pt-4 pb-24">
+        {activeTab === 'find' && (
+          <FindView
+            packages={packages}
+            onToggleDelivered={handleToggleDelivered}
+            onCycleZone={handleCycleZone}
+            onEdit={openEditModal}
+            onDelete={handleDeletePackage}
+            onGoToScan={() => setActiveTab('scan')}
+          />
+        )}
+
+        {activeTab === 'scan' && (
+          <ScannerView
+            onScanReview={openNewReview}
+            onAutoCapture={handleAutoCapture}
+            onManualEntry={openManualModal}
+          />
+        )}
+
+        {activeTab === 'shift' && (
+          <ShiftView
+            packages={packages}
+            archives={archives}
+            defaultZone={defaultZone}
+            onChangeDefaultZone={setDefaultZone}
+            onStartNewDay={handleStartNewDay}
+            onClearDelivered={handleClearDelivered}
+            onDeleteArchive={handleDeleteArchive}
+          />
+        )}
+      </main>
+
+      {/* Toast */}
+      {toast && (
+        <div className="fixed bottom-20 left-1/2 z-40 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md">
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-stone-900 dark:bg-stone-800 text-stone-100 px-4 py-3 text-sm font-semibold shadow-xl border border-stone-700">
+            <span>{toast.message}</span>
+            {toast.undoPackageId && (
+              <button
+                type="button"
+                onClick={() => {
+                  handleDeletePackage(toast.undoPackageId!)
+                  setToast(null)
+                }}
+                className="shrink-0 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-extrabold text-stone-950"
+              >
+                Undo
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Bottom Navigation */}
+      <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-950/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto grid max-w-lg grid-cols-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab('find')}
+            className={`flex flex-col items-center justify-center py-2.5 text-xs font-bold transition ${
+              activeTab === 'find'
+                ? 'text-amber-600 dark:text-amber-400'
+                : 'text-stone-500 dark:text-stone-400'
+            }`}
+          >
+            <Search className="h-5 w-5 mb-0.5" />
+            <span>Find ({inCarCount})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('scan')}
+            className={`flex flex-col items-center justify-center py-2.5 text-xs font-bold transition ${
+              activeTab === 'scan'
+                ? 'text-amber-600 dark:text-amber-400'
+                : 'text-stone-500 dark:text-stone-400'
+            }`}
+          >
+            <Camera className="h-5 w-5 mb-0.5" />
+            <span>Scan</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('shift')}
+            className={`flex flex-col items-center justify-center py-2.5 text-xs font-bold transition ${
+              activeTab === 'shift'
+                ? 'text-amber-600 dark:text-amber-400'
+                : 'text-stone-500 dark:text-stone-400'
+            }`}
+          >
+            <ClipboardList className="h-5 w-5 mb-0.5" />
+            <span>Shift</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Review / Edit Modal */}
+      {modal?.open && (
+        <ReviewModal
+          initialPrefix={modal.prefix}
+          initialCode={modal.code}
+          initialName={modal.name}
+          initialAddress={modal.address}
+          initialZone={modal.zone}
+          candidateLines={modal.candidateLines}
+          previewUrl={modal.previewUrl}
+          existingPackages={packages}
+          editingId={modal.editingId}
+          onSave={handleSaveModal}
+          onClose={() => setModal(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+export default App
