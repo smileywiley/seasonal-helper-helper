@@ -91,23 +91,23 @@ function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
           <line x1="162" y1="112" x2="254" y2="112" className="stroke-stone-500 dark:stroke-stone-600" strokeWidth="2.5" />
 
           {/* Top / Mid / Gnd Column Headers */}
-          <text x="46" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+          <text x="46" y="125" textAnchor="middle" className="fill-stone-600 dark:fill-stone-300 text-[9.5px] font-extrabold">
             TOP
           </text>
-          <text x="74" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+          <text x="74" y="125" textAnchor="middle" className="fill-stone-600 dark:fill-stone-300 text-[9.5px] font-extrabold">
             MID
           </text>
-          <text x="102" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+          <text x="102" y="125" textAnchor="middle" className="fill-stone-600 dark:fill-stone-300 text-[9.5px] font-extrabold">
             GND
           </text>
 
-          <text x="178" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+          <text x="178" y="125" textAnchor="middle" className="fill-stone-600 dark:fill-stone-300 text-[9.5px] font-extrabold">
             GND
           </text>
-          <text x="206" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+          <text x="206" y="125" textAnchor="middle" className="fill-stone-600 dark:fill-stone-300 text-[9.5px] font-extrabold">
             MID
           </text>
-          <text x="234" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+          <text x="234" y="125" textAnchor="middle" className="fill-stone-600 dark:fill-stone-300 text-[9.5px] font-extrabold">
             TOP
           </text>
 
@@ -131,7 +131,7 @@ function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
               {/* Top | Mid | Gnd vertical dividers */}
               <line x1="60" y1={s.y} x2="60" y2={s.y + 42} className="stroke-stone-400/40 dark:stroke-stone-700" strokeWidth="1" strokeDasharray="2 2" />
               <line x1="88" y1={s.y} x2="88" y2={s.y + 42} className="stroke-stone-400/40 dark:stroke-stone-700" strokeWidth="1" strokeDasharray="2 2" />
-              <text x="46" y={s.y + 24} textAnchor="middle" className="fill-stone-500/80 dark:fill-stone-400/80 text-[8px] font-bold">
+              <text x="74" y={s.y + 26} textAnchor="middle" className="fill-stone-600/80 dark:fill-stone-300/80 text-[13px] font-black tracking-wide">
                 {s.label}
               </text>
             </g>
@@ -157,7 +157,7 @@ function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
               {/* Gnd | Mid | Top vertical dividers */}
               <line x1="192" y1={s.y} x2="192" y2={s.y + 42} className="stroke-stone-400/40 dark:stroke-stone-700" strokeWidth="1" strokeDasharray="2 2" />
               <line x1="220" y1={s.y} x2="220" y2={s.y + 42} className="stroke-stone-400/40 dark:stroke-stone-700" strokeWidth="1" strokeDasharray="2 2" />
-              <text x="234" y={s.y + 24} textAnchor="middle" className="fill-stone-500/80 dark:fill-stone-400/80 text-[8px] font-bold">
+              <text x="206" y={s.y + 26} textAnchor="middle" className="fill-stone-600/80 dark:fill-stone-300/80 text-[13px] font-black tracking-wide">
                 {s.label}
               </text>
             </g>
@@ -179,7 +179,7 @@ function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
             y="220"
             textAnchor="middle"
             transform="rotate(-90 140 220)"
-            className="fill-stone-400/80 text-[9px] font-bold tracking-widest"
+            className="fill-stone-500/85 dark:fill-stone-400/85 text-[10.5px] font-extrabold tracking-widest"
           >
             AISLE / FLOOR
           </text>
@@ -258,12 +258,33 @@ function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
         </>
       ) : (
         <>
-          {/* 4-Door Sedan / Seats-Down Outer Body */}
-          <path
-            d="M 62 54 Q 62 16 140 16 Q 218 16 218 54 L 224 100 L 224 278 Q 224 322 140 322 Q 56 322 56 278 L 56 100 Z"
-            className="fill-stone-200/60 dark:fill-stone-900 stroke-stone-500 dark:stroke-stone-600"
-            strokeWidth="2.5"
-          />
+          {/* 4-Door Sedan vs Subaru Outback Wagon Outer Body */}
+          {vehicleType === 'sedan-seats-down' ? (
+            <>
+              {/* Wagon / Outback squared-off body */}
+              <path
+                d="M 60 54 Q 60 16 140 16 Q 220 16 220 54 L 226 100 L 226 298 Q 226 320 202 320 L 78 320 Q 54 320 54 298 L 54 100 Z"
+                className="fill-stone-200/60 dark:fill-stone-900 stroke-stone-500 dark:stroke-stone-600"
+                strokeWidth="2.5"
+              />
+              {/* Outback Roof Rails */}
+              <line x1="68" y1="92" x2="68" y2="306" className="stroke-stone-400/65 dark:stroke-stone-500/65" strokeWidth="3" strokeLinecap="round" />
+              <line x1="212" y1="92" x2="212" y2="306" className="stroke-stone-400/65 dark:stroke-stone-500/65" strokeWidth="3" strokeLinecap="round" />
+              {/* Rear Open Liftgate / Hatch */}
+              <path
+                d="M 76 320 L 82 336 L 198 336 L 204 320"
+                className="fill-stone-300/35 dark:fill-stone-800/45 stroke-stone-500 dark:stroke-stone-500"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+            </>
+          ) : (
+            <path
+              d="M 62 54 Q 62 16 140 16 Q 218 16 218 54 L 224 100 L 224 278 Q 224 322 140 322 Q 56 322 56 278 L 56 100 Z"
+              className="fill-stone-200/60 dark:fill-stone-900 stroke-stone-500 dark:stroke-stone-600"
+              strokeWidth="2.5"
+            />
+          )}
 
           {/* Windshield */}
           <path
@@ -300,7 +321,7 @@ function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
             strokeDasharray="3 3"
           />
 
-          {/* Subtle Rear Seat / Cargo Line */}
+          {/* Subtle Rear Seat / Flat Wagon Cargo Line */}
           {vehicleType === 'sedan' ? (
             <>
               <rect
@@ -323,12 +344,28 @@ function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
               />
             </>
           ) : (
-            <path
-              d="M 70 162 L 210 162 L 210 296 Q 210 310 140 310 Q 70 310 70 296 Z"
-              className="fill-stone-300/15 dark:fill-stone-800/15 stroke-stone-400/35 dark:stroke-stone-700/70"
-              strokeWidth="1.5"
-              strokeDasharray="4 4"
-            />
+            <>
+              <rect
+                x="72"
+                y="148"
+                width="136"
+                height="162"
+                rx="8"
+                className="fill-stone-300/15 dark:fill-stone-800/15 stroke-stone-400/35 dark:stroke-stone-700/70"
+                strokeWidth="1.5"
+                strokeDasharray="4 4"
+              />
+              {/* Folded rear seatback seam */}
+              <line
+                x1="74"
+                y1="202"
+                x2="206"
+                y2="202"
+                className="stroke-stone-400/35 dark:stroke-stone-700/60"
+                strokeWidth="1.5"
+                strokeDasharray="3 3"
+              />
+            </>
           )}
         </>
       )}
@@ -409,7 +446,7 @@ export function CarZoneDiagram({
               e.currentTarget.releasePointerCapture(e.pointerId)
             }
           }}
-          className={`w-full ${compact ? 'max-w-[225px]' : 'max-w-[260px]'} h-auto select-none touch-none cursor-crosshair`}
+          className={`w-full ${compact ? 'max-w-[270px]' : 'max-w-[300px]'} h-auto select-none touch-none cursor-crosshair`}
           role="img"
           aria-label="Vehicle area diagram — tap or drag to place package"
         >
