@@ -82,7 +82,7 @@ export function ReviewModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4">
-      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl">
+      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-5 py-4 backdrop-blur-md">
           <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">
             {editingId ? 'Edit Package' : 'Confirm Package Tag'}
@@ -132,31 +132,33 @@ export function ReviewModal({
 
           {/* xxx - yyyy inputs */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1">
               Daily Tag Number (xxx - yyyy)
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <input
                 type="text"
                 inputMode="text"
                 autoCapitalize="characters"
                 maxLength={4}
+                size={4}
                 placeholder="xxx"
                 value={prefix}
                 onChange={(e) => setPrefix(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())}
-                className="w-24 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3 py-3 text-center font-mono text-xl font-bold uppercase text-stone-700 dark:text-stone-300 focus:border-amber-500 focus:outline-none"
+                className="w-20 shrink-0 min-w-0 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-2 py-2 text-center font-mono text-lg font-bold uppercase text-stone-700 dark:text-stone-300 focus:border-amber-500 focus:outline-none"
               />
-              <span className="text-2xl font-bold text-stone-400">-</span>
+              <span className="shrink-0 text-xl font-bold text-stone-400">-</span>
               <input
                 type="text"
                 inputMode="numeric"
                 maxLength={5}
+                size={5}
                 required
                 autoFocus={!initialCode}
                 placeholder="yyyy"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, ''))}
-                className="flex-1 rounded-xl border-2 border-amber-500/60 bg-stone-50 dark:bg-stone-950 px-4 py-3 text-center font-mono text-2xl font-black tracking-widest text-stone-900 dark:text-amber-400 focus:border-amber-500 focus:outline-none"
+                className="flex-1 min-w-0 w-full rounded-xl border-2 border-amber-500/60 bg-stone-50 dark:bg-stone-950 px-3 py-2 text-center font-mono text-xl font-black tracking-wider text-stone-900 dark:text-amber-400 focus:border-amber-500 focus:outline-none"
               />
             </div>
           </div>
