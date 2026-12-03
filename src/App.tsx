@@ -73,6 +73,7 @@ export function App() {
   const [isBatchProcessing, setIsBatchProcessing] = useState(false)
   const [batchProgress, setBatchProgress] = useState('')
   const [zonePickerPkg, setZonePickerPkg] = useState<PackageItem | null>(null)
+  const [photoViewerPkg, setPhotoViewerPkg] = useState<PackageItem | null>(null)
   const [showShare, setShowShare] = useState(false)
 
   useEffect(() => {
@@ -154,6 +155,7 @@ export function App() {
       address: pkg.address,
       zone: pkg.zone,
       pin: pkg.pin,
+      previewUrl: pkg.photoUrl,
       candidateLines: [],
     })
   }
@@ -165,6 +167,7 @@ export function App() {
     address: string
     zone: CarZone
     pin?: CarPin
+    photoUrl?: string
   }) => {
     const fullTag = formatTag(data.prefix, data.code)
 
@@ -181,6 +184,7 @@ export function App() {
                 address: data.address,
                 zone: data.zone,
                 pin: data.pin,
+                photoUrl: p.status === 'in-car' ? (data.photoUrl ?? p.photoUrl) : undefined,
               }
             : p,
         ),
@@ -196,6 +200,7 @@ export function App() {
         address: data.address,
         zone: data.zone,
         pin: data.pin,
+        photoUrl: data.photoUrl,
         status: 'in-car',
         createdAt: Date.now(),
       }
@@ -233,6 +238,7 @@ export function App() {
         return {
           ...p,
           status,
+          photoUrl: status === 'in-car' ? p.photoUrl : undefined,
           deliveredAt: status === 'in-car' ? undefined : Date.now(),
         }
       }),
@@ -247,10 +253,23 @@ export function App() {
     const now = Date.now()
     setPackages((prev) =>
       prev.map((p) =>
-        idSet.has(p.id) && p.status === 'in-car' ? { ...p, status: 'delivered', deliveredAt: now } : p,
+        idSet.has(p.id) && p.status === 'in-car'
+          ? { ...p, status: 'delivered', photoUrl: undefined, deliveredAt: now }
+          : p,
       ),
     )
     showToast(`Marked ${ids.length} packages delivered`)
+  }
+
+  const handleClearPhoto = (id: string) => {
+    setPackages((prev) => prev.map((p) => (p.id === id ? { ...p, photoUrl: undefined } : p)))
+    setPhotoViewerPkg(null)
+    showToast('Photo cleared')
+  }
+
+  const handleClearAllPhotos = () => {
+    setPackages((prev) => prev.map((p) => ({ ...p, photoUrl: undefined })))
+    showToast('Cleared all saved photos')
   }
 
   const handleDeletePackage = (id: string) => {
@@ -334,6 +353,7 @@ export function App() {
             onSetStatus={handleSetStatus}
             onDeliverMany={handleDeliverMany}
             onPickZone={(pkg) => setZonePickerPkg(pkg)}
+            onViewPhoto={(pkg) => setPhotoViewerPkg(pkg)}
             onEdit={openEditModal}
             onDelete={handleDeletePackage}
             onGoToScan={() => setActiveTab('scan')}
@@ -413,6 +433,7 @@ export function App() {
             onChangeVehicleType={setVehicleType}
             onStartNewDay={handleStartNewDay}
             onClearDelivered={handleClearDelivered}
+            onClearAllPhotos={handleClearAllPhotos}
             onDeleteArchive={handleDeleteArchive}
           />
         )}
@@ -580,6 +601,7 @@ export function App() {
               address: it.address.trim(),
               zone: it.zone,
               pin: it.pin,
+              photoUrl: it.previewUrl,
               status: 'in-car',
               rawOcrText: it.rawText,
               createdAt: now + idx,
@@ -591,6 +613,56 @@ export function App() {
           }}
           onClose={() => setShowBulkReview(false)}
         />
+      )}
+
+      {photoViewerPkg?.photoUrl && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-black/95 p-4"
+          onClick={() => setPhotoViewerPkg(null)}
+        >
+          <div className="flex items-center justify-between pb-3" onClick={(e) => e.stopPropagation()}>
+            <div>
+              <h2 className="text-base font-bold text-stone-100 font-mono">{photoViewerPkg.fullTag}</h2>
+              {photoViewerPkg.name && <p className="text-xs text-stone-400">{photoViewerPkg.name}</p>}
+            </div>
+            <button
+              type="button"
+              onClick={() => setPhotoViewerPkg(null)}
+              className="rounded-full bg-stone-800 p-2 text-stone-200"
+              aria-label="Close photo"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 flex items-center justify-center overflow-hidden">
+            <img
+              src={photoViewerPkg.photoUrl}
+              alt={`PAL ${photoViewerPkg.fullTag}`}
+              className="max-h-full max-w-full rounded-xl object-contain"
+            />
+          </div>
+
+          <div
+            className="pt-3 grid grid-cols-2 gap-2.5 pb-[env(safe-area-inset-bottom)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => handleClearPhoto(photoViewerPkg.id)}
+              className="rounded-2xl border border-rose-500/40 bg-rose-500/15 py-3.5 text-sm font-bold text-rose-300 active:scale-95 transition"
+            >
+              Clear Photo
+            </button>
+            <button
+              type="button"
+              onClick={() => setPhotoViewerPkg(null)}
+              className="rounded-2xl bg-amber-500 py-3.5 text-sm font-extrabold text-stone-950 active:scale-95 transition"
+            >
+              Done
+            </button>
+          </div>
+        </div>
       )}
 
       {showShare && <ShareModal onClose={() => setShowShare(false)} />}

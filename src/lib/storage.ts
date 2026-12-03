@@ -186,7 +186,7 @@ export function createDayArchive(packages: PackageItem[]): DayArchive {
     totalCount: packages.length,
     deliveredCount: packages.filter((p) => p.status === 'delivered').length,
     nonDeliverableCount: packages.filter((p) => p.status === 'non-deliverable').length,
-    packages,
+    packages: packages.map(({ photoUrl: _photo, ...rest }) => rest),
     archivedAt: Date.now(),
   }
 }

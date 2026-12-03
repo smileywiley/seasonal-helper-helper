@@ -13,6 +13,7 @@ interface ShiftViewProps {
   onChangeVehicleType: (vehicle: VehicleType) => void
   onStartNewDay: () => void
   onClearDelivered: () => void
+  onClearAllPhotos: () => void
   onDeleteArchive: (id: string) => void
 }
 
@@ -24,6 +25,7 @@ export function ShiftView({
   onChangeVehicleType,
   onStartNewDay,
   onClearDelivered,
+  onClearAllPhotos,
   onDeleteArchive,
 }: ShiftViewProps) {
   const [confirmReset, setConfirmReset] = useState(false)
@@ -31,6 +33,7 @@ export function ShiftView({
   const inCar = packages.filter((p) => p.status === 'in-car')
   const delivered = packages.filter((p) => p.status === 'delivered')
   const nonDeliverable = packages.filter((p) => p.status === 'non-deliverable')
+  const savedPhotoCount = packages.filter((p) => Boolean(p.photoUrl)).length
 
   const inCarPins = useMemo(
     () => inCar.map((p) => p.pin).filter((p): p is NonNullable<typeof p> => Boolean(p)),
@@ -101,6 +104,17 @@ export function ShiftView({
           >
             <Trash2 className="h-4 w-4" />
             Clear Delivered Only ({delivered.length})
+          </button>
+        )}
+
+        {savedPhotoCount > 0 && (
+          <button
+            type="button"
+            onClick={onClearAllPhotos}
+            className="flex items-center justify-center gap-2 rounded-xl border border-stone-300 dark:border-stone-700 py-3 text-sm font-semibold text-stone-700 dark:text-stone-300 active:scale-[0.98] transition"
+          >
+            <Trash2 className="h-4 w-4" />
+            Clear Saved Photos ({savedPhotoCount})
           </button>
         )}
 

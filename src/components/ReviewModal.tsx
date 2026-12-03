@@ -25,6 +25,7 @@ interface ReviewModalProps {
     address: string
     zone: CarZone
     pin?: CarPin
+    photoUrl?: string
   }) => void
   onClose: () => void
 }
@@ -80,6 +81,7 @@ export function ReviewModal({
       address: address.trim(),
       zone: pin ? (zone === 'none' ? 'other' : zone) : 'none',
       pin,
+      photoUrl,
     })
   }
 

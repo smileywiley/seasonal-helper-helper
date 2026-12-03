@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Delete,
   Grid,
+  Image as ImageIcon,
   MapPin,
   Package,
   Pencil,
@@ -28,6 +29,7 @@ interface FindViewProps {
   onSetStatus: (id: string, status: PackageStatus) => void
   onDeliverMany: (ids: string[]) => void
   onPickZone: (pkg: PackageItem) => void
+  onViewPhoto: (pkg: PackageItem) => void
   onEdit: (pkg: PackageItem) => void
   onDelete: (id: string) => void
   onGoToScan: () => void
@@ -39,6 +41,7 @@ export function FindView({
   onSetStatus,
   onDeliverMany,
   onPickZone,
+  onViewPhoto,
   onEdit,
   onDelete,
   onGoToScan,
@@ -373,6 +376,16 @@ export function FindView({
                       : ''}
                   </span>
                   <div className="flex items-center gap-2">
+                    {pkg.photoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => onViewPhoto(pkg)}
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
+                      >
+                        <ImageIcon className="h-3 w-3" />
+                        Photo
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onEdit(pkg)}
