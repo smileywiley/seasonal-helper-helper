@@ -184,19 +184,9 @@ export function generateSampleStickerCanvas(): HTMLCanvasElement {
   ctx.fillText(pick.date, 142, 63)
   ctx.fillText(pick.pkg, 590, 63)
 
-  // Big bold PAL xxx-HIN
-  ctx.font = '900 84px monospace'
+  // Big bold PAL xxx-HIN (clear of barcode)
+  ctx.font = '900 84px sans-serif'
   ctx.fillText(pick.tag, 36, 164)
-
-  // Decorative mini barcode on right side
-  const bars = [4, 2, 6, 3, 2, 5, 2, 4, 6, 2, 3, 5, 2, 4, 2, 6, 3, 2, 5]
-  let bx = 560
-  for (let i = 0; i < bars.length; i++) {
-    if (i % 2 === 0) {
-      ctx.fillRect(bx, 96, bars[i] * 2, 74)
-    }
-    bx += bars[i] * 2 + 3
-  }
 
   // Divider line
   ctx.strokeStyle = '#1c1917'
@@ -214,10 +204,18 @@ export function generateSampleStickerCanvas(): HTMLCanvasElement {
   ctx.fillText(pick.street, 36, 298)
   ctx.fillText(pick.city, 36, 344)
 
-  // Footer weight
+  // Footer weight + decorative mini barcode on bottom right
   ctx.font = 'bold 22px monospace'
   ctx.fillText(pick.wt, 36, 396)
-  ctx.fillText('PAL', 668, 396)
+  const bars = [4, 2, 6, 3, 2, 5, 2, 4, 6, 2, 3, 5, 2, 4, 2, 6]
+  let bx = 520
+  for (let i = 0; i < bars.length; i++) {
+    if (i % 2 === 0) {
+      ctx.fillRect(bx, 368, bars[i] * 2, 36)
+    }
+    bx += bars[i] * 2 + 3
+  }
+  ctx.fillText('PAL', 686, 396)
 
   return canvas
 }

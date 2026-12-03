@@ -85,4 +85,16 @@ describe('parseDailyTagText', () => {
     expect(parsed.name).toBe('SARAH JENKINS')
     expect(parsed.address).toBe('1428 OAKRIDGE DR, PORTLAND, OR 97205')
   })
+
+  it('extracts space-separated xxx HIN when OCR drops hyphen without matching UNIT numbers', () => {
+    const sample = `
+      12A 8699
+      JANE DOE
+      500 ELM ST
+      UNIT 4020
+    `
+    const parsed = parseDailyTagText(sample)
+    expect(parsed.prefix).toBe('12A')
+    expect(parsed.code).toBe('8699')
+  })
 })

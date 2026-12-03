@@ -49,7 +49,7 @@ export function extractDailyTag(rawText: string): { prefix: string; code: string
   // Pass 1: Strict 3-char alphanumeric xxx-yyyy (e.g. 412-8042, ABC-8042, R1A-8042)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    const strictThreeRegex = /(?<![A-Za-z0-9-])([A-Za-z0-9]{3})\s*[-–—._]\s*(\d{4})(?!\d)/g
+    const strictThreeRegex = /(?<![A-Za-z0-9-])([A-Za-z0-9]{3})\s*[-–—._~:=]\s*(\d{4})(?!\d)/g
     const match = strictThreeRegex.exec(line)
     if (match) {
       return {
@@ -63,7 +63,7 @@ export function extractDailyTag(rawText: string): { prefix: string; code: string
   // Pass 2: 2-4 char alphanumeric xxx-yyyy
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    const strictRegex = /(?<![A-Za-z0-9-])([A-Za-z0-9]{2,4})\s*[-–—._]\s*(\d{4})(?!\d)/g
+    const strictRegex = /(?<![A-Za-z0-9-])([A-Za-z0-9]{2,4})\s*[-–—._~:=]\s*(\d{4})(?!\d)/g
     const match = strictRegex.exec(line)
     if (match) {
       return {
@@ -77,7 +77,7 @@ export function extractDailyTag(rawText: string): { prefix: string; code: string
   // Pass 3: Allow common OCR digit confusions in yyyy (O->0, l->1, etc.) while keeping xxx intact
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    const fuzzyRegex = /(?<![A-Za-z0-9-])([A-Za-z0-9]{2,4})\s*[-–—._]\s*([0-9OoQDIl|!ZzSsBb]{4})(?![A-Za-z0-9])/g
+    const fuzzyRegex = /(?<![A-Za-z0-9-])([A-Za-z0-9]{2,4})\s*[-–—._~:=]\s*([0-9OoQDIl|!ZzSsBb]{4})(?![A-Za-z0-9])/g
     let match: RegExpExecArray | null
     while ((match = fuzzyRegex.exec(line)) !== null) {
       const c = normalizeDigits(match[2])
@@ -91,15 +91,19 @@ export function extractDailyTag(rawText: string): { prefix: string; code: string
     }
   }
 
-  // Pass 4: Space-separated xxx yyyy on its own line
+  // Pass 4: Space-separated xxx yyyy (e.g. when OCR drops the hyphen), excluding APT/STE/UNIT/etc.
+  const UNIT_WORDS = /^(APT|STE|UNIT|BLDG|BOX|LOT|RM|FL|PO|NO|EXT|HWY|RTE)$/i
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim()
-    const spaceMatch = line.match(/^([A-Za-z0-9]{3})\s+(\d{4})$/)
-    if (spaceMatch) {
-      return {
-        prefix: spaceMatch[1].toUpperCase(),
-        code: spaceMatch[2],
-        matchedLineIndex: i,
+    const line = lines[i]
+    const spaceRegex = /(?<![A-Za-z0-9-])([A-Za-z0-9]{2,4})\s+(\d{4})(?!\d)/g
+    let match: RegExpExecArray | null
+    while ((match = spaceRegex.exec(line)) !== null) {
+      if (!UNIT_WORDS.test(match[1])) {
+        return {
+          prefix: match[1].toUpperCase(),
+          code: match[2],
+          matchedLineIndex: i,
+        }
       }
     }
   }
