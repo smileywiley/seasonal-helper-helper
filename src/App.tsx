@@ -146,7 +146,6 @@ export function App() {
       address: pkg.address,
       zone: pkg.zone,
       pin: pkg.pin,
-      previewUrl: pkg.photoUrl,
       candidateLines: [],
     })
   }
@@ -174,7 +173,6 @@ export function App() {
                 address: data.address,
                 zone: data.zone,
                 pin: data.pin,
-                photoUrl: modal.previewUrl ?? p.photoUrl,
               }
             : p,
         ),
@@ -190,7 +188,6 @@ export function App() {
         address: data.address,
         zone: data.zone,
         pin: data.pin,
-        photoUrl: modal?.previewUrl,
         status: 'in-car',
         createdAt: Date.now(),
       }
@@ -526,7 +523,6 @@ export function App() {
               address: it.address.trim(),
               zone: it.zone,
               pin: it.pin,
-              photoUrl: it.previewUrl,
               status: 'in-car',
               rawOcrText: it.rawText,
               createdAt: now + idx,
