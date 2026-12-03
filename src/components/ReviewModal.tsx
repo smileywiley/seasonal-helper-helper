@@ -98,12 +98,13 @@ export function ReviewModal({
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
-          <div className="flex-1 overflow-y-auto overflow-x-hidden p-5 flex flex-col gap-4">
           {previewUrl && (
-            <div className="overflow-hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-950 max-h-36 flex items-center justify-center">
-              <img src={previewUrl} alt="Scanned sticker preview" className="max-h-36 w-auto object-contain" />
+            <div className="shrink-0 border-b border-stone-200 dark:border-stone-800 bg-stone-950 px-4 py-2 flex items-center justify-center">
+              <img src={previewUrl} alt="Scanned sticker preview" className="max-h-36 w-auto rounded-lg object-contain" />
             </div>
           )}
+
+          <div className="flex-1 overflow-y-auto overflow-x-hidden p-5 flex flex-col gap-4">
 
           {exactDuplicate ? (
             <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">

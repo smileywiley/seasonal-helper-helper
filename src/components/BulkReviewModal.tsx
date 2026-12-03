@@ -131,13 +131,19 @@ export function BulkReviewModal({
           })}
         </div>
 
+        {/* Pinned Photo Preview (always visible while confirming) */}
+        {current.previewUrl && (
+          <div className="shrink-0 border-b border-stone-200 dark:border-stone-800 bg-stone-950 px-4 py-2 flex items-center justify-center">
+            <img
+              src={current.previewUrl}
+              alt="Scanned PAL preview"
+              className="max-h-36 w-auto rounded-lg object-contain"
+            />
+          </div>
+        )}
+
         {/* Scrollable Current Item Editor */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-5 flex flex-col gap-3.5">
-          {current.previewUrl && (
-            <div className="overflow-hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-950 max-h-32 flex items-center justify-center">
-              <img src={current.previewUrl} alt="Scanned PAL preview" className="max-h-32 w-auto object-contain" />
-            </div>
-          )}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 flex flex-col gap-3.5">
 
           {/* xxx - HIN inputs */}
           <div>
