@@ -32,25 +32,30 @@ function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
       {vehicleType === 'ups-truck' ? (
         <g className="stroke-stone-500 dark:stroke-stone-500 fill-stone-300/60 dark:fill-stone-800/70" strokeWidth="2">
           {/* Step-van cab doors slid/angled open */}
-          <polygon points="56,74 28,104 33,110 56,86" strokeLinejoin="round" />
-          <polygon points="224,74 252,104 247,110 224,86" strokeLinejoin="round" />
+          <polygon points="28,72 6,100 11,106 28,84" strokeLinejoin="round" />
+          <polygon points="252,72 274,100 269,106 252,84" strokeLinejoin="round" />
         </g>
       ) : (
-        <OpenDoors />
+        <>
+          <OpenDoors />
+          {/* Side mirrors */}
+          <rect x="42" y="76" width="12" height="16" rx="4" className="fill-stone-400 dark:fill-stone-600" />
+          <rect x="226" y="76" width="12" height="16" rx="4" className="fill-stone-400 dark:fill-stone-600" />
+        </>
       )}
-
-      {/* Side mirrors */}
-      <rect x="42" y="76" width="12" height="16" rx="4" className="fill-stone-400 dark:fill-stone-600" />
-      <rect x="226" y="76" width="12" height="16" rx="4" className="fill-stone-400 dark:fill-stone-600" />
 
       {vehicleType === 'ups-truck' ? (
         <>
-          {/* Step-Van Box Body */}
+          {/* Side mirrors on wide cab */}
+          <rect x="16" y="58" width="10" height="14" rx="3" className="fill-stone-400 dark:fill-stone-600" />
+          <rect x="254" y="58" width="10" height="14" rx="3" className="fill-stone-400 dark:fill-stone-600" />
+
+          {/* Wider Step-Van Box Body */}
           <rect
-            x="56"
-            y="16"
-            width="168"
-            height="306"
+            x="26"
+            y="14"
+            width="228"
+            height="312"
             rx="16"
             className="fill-stone-200/60 dark:fill-stone-900 stroke-stone-500 dark:stroke-stone-600"
             strokeWidth="2.5"
@@ -58,86 +63,111 @@ function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
 
           {/* Wide Step-Van Windshield */}
           <path
-            d="M 66 52 Q 140 42 214 52 L 210 70 Q 140 62 70 70 Z"
+            d="M 40 48 Q 140 38 240 48 L 234 64 Q 140 56 46 64 Z"
             className="fill-sky-400/25 stroke-stone-400 dark:stroke-stone-600"
             strokeWidth="1.5"
           />
-          <text x="140" y="36" textAnchor="middle" className="fill-stone-400 text-[9.5px] font-bold tracking-widest">
+          <text x="140" y="34" textAnchor="middle" className="fill-stone-400 text-[9.5px] font-bold tracking-widest">
             UPS TRUCK
           </text>
 
           {/* Driver Seat */}
           <rect
-            x="66"
-            y="76"
-            width="52"
-            height="36"
+            x="40"
+            y="70"
+            width="58"
+            height="34"
             rx="6"
             className="fill-stone-300/35 dark:fill-stone-800/35 stroke-stone-400/45 dark:stroke-stone-700"
             strokeWidth="1.5"
             strokeDasharray="3 3"
           />
-          <text x="92" y="98" textAnchor="middle" className="fill-stone-400 text-[9px] font-semibold">
+          <text x="69" y="91" textAnchor="middle" className="fill-stone-400 text-[9px] font-semibold">
             Driver
           </text>
 
           {/* Bulkhead walls with center pass-through */}
-          <line x1="56" y1="120" x2="114" y2="120" className="stroke-stone-500 dark:stroke-stone-600" strokeWidth="2.5" />
-          <line x1="166" y1="120" x2="224" y2="120" className="stroke-stone-500 dark:stroke-stone-600" strokeWidth="2.5" />
+          <line x1="26" y1="112" x2="118" y2="112" className="stroke-stone-500 dark:stroke-stone-600" strokeWidth="2.5" />
+          <line x1="162" y1="112" x2="254" y2="112" className="stroke-stone-500 dark:stroke-stone-600" strokeWidth="2.5" />
 
-          {/* Left Wall Shelves: 1000, 2000, 3000, 4000 */}
+          {/* Top / Mid / Gnd Column Headers */}
+          <text x="46" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+            TOP
+          </text>
+          <text x="74" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+            MID
+          </text>
+          <text x="102" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+            GND
+          </text>
+
+          <text x="178" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+            GND
+          </text>
+          <text x="206" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+            MID
+          </text>
+          <text x="234" y="125" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px] font-bold">
+            TOP
+          </text>
+
+          {/* Left Wall Shelves (1000-4000) split into Top / Mid / Gnd */}
           {[
-            { label: '1000', y: 128 },
-            { label: '2000', y: 174 },
-            { label: '3000', y: 220 },
-            { label: '4000', y: 266 },
+            { label: '1000', y: 130 },
+            { label: '2000', y: 176 },
+            { label: '3000', y: 222 },
+            { label: '4000', y: 268 },
           ].map((s) => (
             <g key={s.label}>
               <rect
-                x="62"
+                x="32"
                 y={s.y}
-                width="46"
+                width="84"
                 height="42"
                 rx="4"
-                className="fill-stone-300/25 dark:fill-stone-800/30 stroke-stone-400/50 dark:stroke-stone-700"
-                strokeWidth="1.5"
-                strokeDasharray="3 3"
+                className="fill-stone-300/20 dark:fill-stone-800/25 stroke-stone-400/50 dark:stroke-stone-700"
+                strokeWidth="1.3"
               />
-              <text x="85" y={s.y + 25} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[9.5px] font-bold">
+              {/* Top | Mid | Gnd vertical dividers */}
+              <line x1="60" y1={s.y} x2="60" y2={s.y + 42} className="stroke-stone-400/40 dark:stroke-stone-700" strokeWidth="1" strokeDasharray="2 2" />
+              <line x1="88" y1={s.y} x2="88" y2={s.y + 42} className="stroke-stone-400/40 dark:stroke-stone-700" strokeWidth="1" strokeDasharray="2 2" />
+              <text x="46" y={s.y + 24} textAnchor="middle" className="fill-stone-500/80 dark:fill-stone-400/80 text-[8px] font-bold">
                 {s.label}
               </text>
             </g>
           ))}
 
-          {/* Right Wall Shelves: 8000, 7000, 6000, 5000 */}
+          {/* Right Wall Shelves (8000-5000) split into Gnd / Mid / Top */}
           {[
-            { label: '8000', y: 128 },
-            { label: '7000', y: 174 },
-            { label: '6000', y: 220 },
-            { label: '5000', y: 266 },
+            { label: '8000', y: 130 },
+            { label: '7000', y: 176 },
+            { label: '6000', y: 222 },
+            { label: '5000', y: 268 },
           ].map((s) => (
             <g key={s.label}>
               <rect
-                x="172"
+                x="164"
                 y={s.y}
-                width="46"
+                width="84"
                 height="42"
                 rx="4"
-                className="fill-stone-300/25 dark:fill-stone-800/30 stroke-stone-400/50 dark:stroke-stone-700"
-                strokeWidth="1.5"
-                strokeDasharray="3 3"
+                className="fill-stone-300/20 dark:fill-stone-800/25 stroke-stone-400/50 dark:stroke-stone-700"
+                strokeWidth="1.3"
               />
-              <text x="195" y={s.y + 25} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[9.5px] font-bold">
+              {/* Gnd | Mid | Top vertical dividers */}
+              <line x1="192" y1={s.y} x2="192" y2={s.y + 42} className="stroke-stone-400/40 dark:stroke-stone-700" strokeWidth="1" strokeDasharray="2 2" />
+              <line x1="220" y1={s.y} x2="220" y2={s.y + 42} className="stroke-stone-400/40 dark:stroke-stone-700" strokeWidth="1" strokeDasharray="2 2" />
+              <text x="234" y={s.y + 24} textAnchor="middle" className="fill-stone-500/80 dark:fill-stone-400/80 text-[8px] font-bold">
                 {s.label}
               </text>
             </g>
           ))}
 
-          {/* Center Floor / Ground Aisle */}
+          {/* Center Aisle / Floor */}
           <rect
-            x="114"
-            y="128"
-            width="52"
+            x="120"
+            y="130"
+            width="40"
             height="180"
             rx="4"
             className="fill-stone-300/10 dark:fill-stone-800/15 stroke-stone-400/35 dark:stroke-stone-700/60"
@@ -146,12 +176,12 @@ function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
           />
           <text
             x="140"
-            y="218"
+            y="220"
             textAnchor="middle"
-            transform="rotate(-90 140 218)"
-            className="fill-stone-400/80 text-[9.5px] font-bold tracking-widest"
+            transform="rotate(-90 140 220)"
+            className="fill-stone-400/80 text-[9px] font-bold tracking-widest"
           >
-            FLOOR / GROUND
+            AISLE / FLOOR
           </text>
         </>
       ) : vehicleType === 'truck' ? (
@@ -327,7 +357,7 @@ export function CarZoneDiagram({
     // Clamp to vehicle interior bounds roughly (15%..85% X, 8%..93% Y)
     const rawX = ((clientX - rect.left) / rect.width) * 100
     const rawY = ((clientY - rect.top) / rect.height) * 100
-    const x = Math.round(Math.min(86, Math.max(14, rawX)) * 10) / 10
+    const x = Math.round(Math.min(90, Math.max(10, rawX)) * 10) / 10
     const y = Math.round(Math.min(93, Math.max(8, rawY)) * 10) / 10
     onChangePin({ x, y })
   }
