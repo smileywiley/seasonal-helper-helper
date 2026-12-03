@@ -1,15 +1,40 @@
-import { Camera, Flashlight, FlaskConical, ImagePlus, Keyboard, Loader2, RefreshCw, VideoOff, Zap } from 'lucide-react'
+import {
+  Camera,
+  Check,
+  Flashlight,
+  FlaskConical,
+  ImagePlus,
+  Keyboard,
+  Layers,
+  Loader2,
+  RefreshCw,
+  VideoOff,
+  Zap,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { generateSampleStickerCanvas, playScanBeep, recognizeCanvasText, recognizeImageFile } from '../lib/ocr'
-import { parseDailyTagText, type ParsedTagResult } from '../lib/tagParser'
+import { formatTag, parseDailyTagText, type ParsedTagResult } from '../lib/tagParser'
+import type { QueuedScanItem } from './BulkReviewModal'
 
 interface ScannerViewProps {
+  queuedItems: QueuedScanItem[]
   onScanReview: (parsed: ParsedTagResult, previewUrl?: string) => void
+  onQueueScan: (parsed: ParsedTagResult, previewUrl?: string) => void
   onAutoCapture: (parsed: ParsedTagResult) => void
   onManualEntry: () => void
+  onOpenBulkReview: () => void
+  onClearQueue: () => void
 }
 
-export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: ScannerViewProps) {
+export function ScannerView({
+  queuedItems,
+  onScanReview,
+  onQueueScan,
+  onAutoCapture,
+  onManualEntry,
+  onOpenBulkReview,
+  onClearQueue,
+}: ScannerViewProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -19,6 +44,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
   const [cameraError, setCameraError] = useState<string>('')
   const [isProcessing, setIsProcessing] = useState(false)
   const [autoScan, setAutoScan] = useState(false)
+  const [bulkMode, setBulkMode] = useState(false)
   const [torchSupported, setTorchSupported] = useState(false)
   const [torchOn, setTorchOn] = useState(false)
   const [statusHint, setStatusHint] = useState('Align the PAL sticker inside the frame')
@@ -117,21 +143,32 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
     return canvas
   }, [])
 
+  const dispatchParsedScan = useCallback(
+    (parsed: ParsedTagResult, previewUrl?: string) => {
+      if (bulkMode) {
+        onQueueScan(parsed, previewUrl)
+      } else {
+        onScanReview(parsed, previewUrl)
+      }
+    },
+    [bulkMode, onQueueScan, onScanReview],
+  )
+
   const handleSnap = async () => {
     if (isProcessing || cameraState !== 'ready') return
     const canvas = captureGuideCanvas()
     if (!canvas) return
 
     setIsProcessing(true)
-    setStatusHint('Reading tag with OCR…')
+    setStatusHint('Reading PAL…')
     try {
       const previewUrl = canvas.toDataURL('image/jpeg', 0.85)
       const text = await recognizeCanvasText(canvas)
       const parsed = parseDailyTagText(text)
       playScanBeep()
       navigator.vibrate?.(50)
-      onScanReview(parsed, previewUrl)
-      setStatusHint('Align the PAL sticker inside the frame')
+      dispatchParsedScan(parsed, previewUrl)
+      setStatusHint(bulkMode ? 'Queued! Scan next PAL…' : 'Align the PAL sticker inside the frame')
     } catch (err) {
       const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : JSON.stringify(err)
       setStatusHint(`Scan error: ${msg}`)
@@ -202,8 +239,8 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
       const { text, previewUrl } = await recognizeImageFile(file)
       const parsed = parseDailyTagText(text)
       playScanBeep()
-      onScanReview(parsed, previewUrl)
-      setStatusHint('Align the PAL sticker inside the frame')
+      dispatchParsedScan(parsed, previewUrl)
+      setStatusHint(bulkMode ? 'Queued! Ready for next…' : 'Align the PAL sticker inside the frame')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not read image'
       setStatusHint(`Photo error: ${msg}`)
@@ -214,8 +251,36 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Scan Mode Switcher */}
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-1">
+        <button
+          type="button"
+          onClick={() => setBulkMode(false)}
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
+            !bulkMode
+              ? 'bg-amber-500 text-stone-950 shadow-xs'
+              : 'text-stone-600 dark:text-stone-400'
+          }`}
+        >
+          <Camera className="h-3.5 w-3.5" />
+          Single Scan
+        </button>
+        <button
+          type="button"
+          onClick={() => setBulkMode(true)}
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
+            bulkMode
+              ? 'bg-amber-500 text-stone-950 shadow-xs'
+              : 'text-stone-600 dark:text-stone-400'
+          }`}
+        >
+          <Layers className="h-3.5 w-3.5" />
+          Bulk Queue{queuedItems.length > 0 ? ` (${queuedItems.length})` : ''}
+        </button>
+      </div>
+
       {/* Camera Viewfinder */}
-      <div className="relative w-full overflow-hidden rounded-2xl bg-stone-950 border border-stone-800 aspect-[4/5] max-h-[60vh] shadow-lg">
+      <div className="relative w-full overflow-hidden rounded-2xl bg-stone-950 border border-stone-800 aspect-[4/5] max-h-[56vh] shadow-lg">
         <video
           ref={videoRef}
           playsInline
@@ -384,7 +449,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
           onClick={() => {
             if (isProcessing) return
             setIsProcessing(true)
-            setStatusHint('Running OCR on sample tag…')
+            setStatusHint('Running OCR on sample PAL…')
             void (async () => {
               try {
                 const canvas = generateSampleStickerCanvas()
@@ -392,8 +457,8 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
                 const text = await recognizeCanvasText(canvas)
                 const parsed = parseDailyTagText(text)
                 playScanBeep()
-                onScanReview(parsed, previewUrl)
-                setStatusHint('Align the PAL sticker inside the frame')
+                dispatchParsedScan(parsed, previewUrl)
+                setStatusHint(bulkMode ? 'Queued! Ready for next…' : 'Align the PAL sticker inside the frame')
               } catch (err) {
                 const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : JSON.stringify(err)
                 setStatusHint(`OCR error: ${msg}`)
@@ -416,6 +481,44 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
           <p className="text-center text-xs font-semibold text-rose-500">{statusHint}</p>
         )}
       </div>
+
+      {/* Bulk Scan Queue Tray */}
+      {queuedItems.length > 0 && (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-300">
+              Batch Queue ({queuedItems.length})
+            </span>
+            <button
+              type="button"
+              onClick={onClearQueue}
+              className="text-xs font-semibold text-stone-500 hover:text-stone-800 dark:text-stone-400"
+            >
+              Clear
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {queuedItems.map((item, idx) => (
+              <span
+                key={item.id}
+                className="rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 px-2 py-1 font-mono text-xs font-bold text-stone-800 dark:text-stone-200"
+              >
+                #{idx + 1} {item.code ? formatTag(item.prefix, item.code) : 'No HIN'}
+              </span>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenBulkReview}
+            className="flex items-center justify-center gap-2 rounded-xl bg-amber-500 py-3 text-sm font-extrabold text-stone-950 shadow-sm active:scale-[0.98] transition"
+          >
+            <Check className="h-4 w-4" />
+            Review &amp; Confirm ({queuedItems.length})
+          </button>
+        </div>
+      )}
 
       <input
         ref={fileInputRef}

@@ -1,5 +1,6 @@
 import { Camera, ClipboardList, Moon, PackageCheck, QrCode, Search, Sun, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { BulkReviewModal, createQueuedScanItem, type QueuedScanItem } from './components/BulkReviewModal'
 import { CarZoneDiagram } from './components/CarZoneDiagram'
 import { FindView } from './components/FindView'
 import { ReviewModal } from './components/ReviewModal'
@@ -59,6 +60,8 @@ export function App() {
   const [activeTab, setActiveTab] = useState<Tab>('find')
   const [toast, setToast] = useState<ToastState | null>(null)
   const [modal, setModal] = useState<ModalState | null>(null)
+  const [queuedItems, setQueuedItems] = useState<QueuedScanItem[]>([])
+  const [showBulkReview, setShowBulkReview] = useState(false)
   const [zonePickerPkg, setZonePickerPkg] = useState<PackageItem | null>(null)
   const [showShare, setShowShare] = useState(false)
 
@@ -325,9 +328,18 @@ export function App() {
 
         {activeTab === 'scan' && (
           <ScannerView
+            queuedItems={queuedItems}
             onScanReview={openNewReview}
+            onQueueScan={(parsed, previewUrl) => {
+              const item = createQueuedScanItem(parsed, defaultZone, previewUrl)
+              setQueuedItems((prev) => [...prev, item])
+              const label = item.code ? formatTag(item.prefix, item.code) : 'PAL'
+              showToast(`Queued ${label} (${queuedItems.length + 1} in batch)`)
+            }}
             onAutoCapture={handleAutoCapture}
             onManualEntry={openManualModal}
+            onOpenBulkReview={() => setShowBulkReview(true)}
+            onClearQueue={() => setQueuedItems([])}
           />
         )}
 
@@ -481,6 +493,41 @@ export function App() {
             </button>
           </div>
         </div>
+      )}
+
+      {showBulkReview && queuedItems.length > 0 && (
+        <BulkReviewModal
+          items={queuedItems}
+          vehicleType={vehicleType}
+          onChangeVehicleType={setVehicleType}
+          onUpdateItem={(id, patch) => {
+            setQueuedItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)))
+          }}
+          onRemoveItem={(id) => {
+            setQueuedItems((prev) => prev.filter((it) => it.id !== id))
+          }}
+          onCommitAll={(validItems) => {
+            const now = Date.now()
+            const newPackages: PackageItem[] = validItems.map((it, idx) => ({
+              id: it.id,
+              prefix: it.prefix.trim(),
+              code: it.code.trim(),
+              fullTag: formatTag(it.prefix, it.code),
+              name: it.name.trim(),
+              address: it.address.trim(),
+              zone: it.zone,
+              pin: it.pin,
+              status: 'in-car',
+              rawOcrText: it.rawText,
+              createdAt: now + idx,
+            }))
+            setPackages((prev) => [...newPackages.reverse(), ...prev])
+            setQueuedItems([])
+            setShowBulkReview(false)
+            showToast(`Added ${newPackages.length} packages to car`)
+          }}
+          onClose={() => setShowBulkReview(false)}
+        />
       )}
 
       {showShare && <ShareModal onClose={() => setShowShare(false)} />}
