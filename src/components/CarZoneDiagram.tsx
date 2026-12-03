@@ -29,13 +29,7 @@ function OpenDoors() {
 function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
   return (
     <>
-      {vehicleType === 'ups-truck' ? (
-        <g className="stroke-stone-500 dark:stroke-stone-500 fill-stone-300/60 dark:fill-stone-800/70" strokeWidth="2">
-          {/* Step-van cab doors slid/angled open */}
-          <polygon points="28,72 6,100 11,106 28,84" strokeLinejoin="round" />
-          <polygon points="252,72 274,100 269,106 252,84" strokeLinejoin="round" />
-        </g>
-      ) : (
+      {vehicleType !== 'ups-truck' && (
         <>
           <OpenDoors />
           {/* Side mirrors */}
