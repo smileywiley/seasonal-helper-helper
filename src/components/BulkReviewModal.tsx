@@ -50,6 +50,7 @@ interface BulkReviewModalProps {
   vehicleType: VehicleType
   onChangeVehicleType: (vehicle: VehicleType) => void
   onUpdateItem: (id: string, patch: Partial<QueuedScanItem>) => void
+  onUpdateAllItems: (patch: Partial<QueuedScanItem>) => void
   onRemoveItem: (id: string) => void
   onCommitAll: (items: QueuedScanItem[]) => void
   onClose: () => void
@@ -60,11 +61,13 @@ export function BulkReviewModal({
   vehicleType,
   onChangeVehicleType,
   onUpdateItem,
+  onUpdateAllItems,
   onRemoveItem,
   onCommitAll,
   onClose,
 }: BulkReviewModalProps) {
   const [activeIndex, setActiveIndex] = useState(0)
+  const [sameAreaForAll, setSameAreaForAll] = useState(true)
 
   if (items.length === 0) {
     return null
@@ -204,18 +207,44 @@ export function BulkReviewModal({
 
           {/* Car Diagram */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">
-              Where in Car?
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                Where in Car?
+              </label>
+              {items.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !sameAreaForAll
+                    setSameAreaForAll(next)
+                    if (next && current.pin) {
+                      onUpdateAllItems({ pin: current.pin, zone: current.zone })
+                    }
+                  }}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold border transition ${
+                    sameAreaForAll
+                      ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40'
+                      : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 border-stone-200 dark:border-stone-700'
+                  }`}
+                >
+                  {sameAreaForAll ? `Same spot for all (${items.length})` : 'Individual spot'}
+                </button>
+              )}
+            </div>
             <CarZoneDiagram
               pin={current.pin}
               vehicleType={vehicleType}
-              onChangePin={(nextPin) =>
-                onUpdateItem(current.id, {
+              onChangePin={(nextPin) => {
+                const patch: Partial<QueuedScanItem> = {
                   pin: nextPin,
                   zone: nextPin ? 'other' : 'none',
-                })
-              }
+                }
+                if (sameAreaForAll) {
+                  onUpdateAllItems(patch)
+                } else {
+                  onUpdateItem(current.id, patch)
+                }
+              }}
               onChangeVehicleType={onChangeVehicleType}
               compact
             />

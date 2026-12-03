@@ -563,6 +563,9 @@ export function App() {
           onUpdateItem={(id, patch) => {
             setQueuedItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)))
           }}
+          onUpdateAllItems={(patch) => {
+            setQueuedItems((prev) => prev.map((it) => ({ ...it, ...patch })))
+          }}
           onRemoveItem={(id) => {
             setQueuedItems((prev) => prev.filter((it) => it.id !== id))
           }}
