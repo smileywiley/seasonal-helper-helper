@@ -108,6 +108,21 @@ export function extractDailyTag(rawText: string): { prefix: string; code: string
     }
   }
 
+  // Pass 5: Fallback standalone 4-digit HIN if prefix was clipped/unreadable (skip street numbers and dates)
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim()
+    if (!trimmed || /^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(trimmed)) continue
+    if (STREET_LINE_REGEX.test(trimmed)) continue
+    const hinMatch = trimmed.match(/(?<!\d)(\d{4})(?!\d)/)
+    if (hinMatch) {
+      return {
+        prefix: '',
+        code: hinMatch[1],
+        matchedLineIndex: i,
+      }
+    }
+  }
+
   return { prefix: '', code: '', matchedLineIndex: -1 }
 }
 

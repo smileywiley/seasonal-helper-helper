@@ -52,10 +52,9 @@ export function preprocessCanvasForOcr(source: HTMLCanvasElement): HTMLCanvasEle
 
   const range = Math.max(1, maxLum - minLum)
   for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-    // Stretch contrast and apply mild S-curve boost
     const norm = (lums[p] - minLum) / range
-    const boosted = norm < 0.45 ? Math.max(0, norm * 0.75) : Math.min(1, 0.5 + (norm - 0.5) * 1.45)
-    const val = Math.round(boosted * 255)
+    const stretched = Math.min(1, Math.max(0, (norm - 0.08) / 0.84))
+    const val = Math.round(stretched * 255)
     data[i] = val
     data[i + 1] = val
     data[i + 2] = val
@@ -185,8 +184,8 @@ export function generateSampleStickerCanvas(): HTMLCanvasElement {
   ctx.fillText(pick.pkg, 590, 63)
 
   // Big bold PAL xxx-HIN (clear of barcode)
-  ctx.font = '900 84px sans-serif'
-  ctx.fillText(pick.tag, 36, 164)
+  ctx.font = 'bold 56px sans-serif'
+  ctx.fillText(pick.tag, 36, 152)
 
   // Divider line
   ctx.strokeStyle = '#1c1917'

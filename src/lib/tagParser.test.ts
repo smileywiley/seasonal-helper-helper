@@ -97,4 +97,15 @@ describe('parseDailyTagText', () => {
     expect(parsed.prefix).toBe('12A')
     expect(parsed.code).toBe('8699')
   })
+
+  it('falls back to standalone 4-digit HIN when prefix is unreadable without matching street number', () => {
+    const sample = `
+      8699
+      SARAH JENKINS
+      1428 OAKRIDGE DR
+    `
+    const parsed = parseDailyTagText(sample)
+    expect(parsed.prefix).toBe('')
+    expect(parsed.code).toBe('8699')
+  })
 })
