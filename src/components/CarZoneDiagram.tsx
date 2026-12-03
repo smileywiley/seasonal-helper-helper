@@ -10,6 +10,25 @@ interface CarZoneDiagramProps {
   compact?: boolean
 }
 
+function OpenDoors({ hasRearDoors = true }: { hasRearDoors?: boolean }) {
+  return (
+    <g className="stroke-stone-500 dark:stroke-stone-500 fill-stone-300/60 dark:fill-stone-800/70" strokeWidth="2">
+      {/* Front-Left Open Door */}
+      <polygon points="56,92 22,126 27,132 56,104" strokeLinejoin="round" />
+      {/* Front-Right Open Door */}
+      <polygon points="224,92 258,126 253,132 224,104" strokeLinejoin="round" />
+      {hasRearDoors && (
+        <>
+          {/* Rear-Left Open Door */}
+          <polygon points="56,166 22,200 27,206 56,178" strokeLinejoin="round" />
+          {/* Rear-Right Open Door */}
+          <polygon points="224,166 258,200 253,206 224,178" strokeLinejoin="round" />
+        </>
+      )}
+    </g>
+  )
+}
+
 export function CarZoneDiagram({
   selectedZone,
   vehicleType,
@@ -18,17 +37,58 @@ export function CarZoneDiagram({
   zoneCounts,
   compact = false,
 }: CarZoneDiagramProps) {
+  const isSelected = (zone: CarZone) =>
+    selectedZone === zone || (selectedZone === 'trunk' && zone.startsWith('trunk-'))
+
   const zoneFill = (zone: CarZone) =>
-    selectedZone === zone
+    isSelected(zone)
       ? 'fill-amber-500/85 stroke-amber-300'
       : 'fill-stone-200/80 dark:fill-stone-800/90 stroke-stone-400 dark:stroke-stone-600 hover:fill-amber-500/25'
 
   const zoneText = (zone: CarZone) =>
-    selectedZone === zone ? 'fill-stone-950 font-extrabold' : 'fill-stone-800 dark:fill-stone-200 font-bold'
+    isSelected(zone) ? 'fill-stone-950 font-extrabold' : 'fill-stone-800 dark:fill-stone-200 font-bold'
 
   const countLabel = (zone: CarZone) => {
     const c = zoneCounts?.[zone] ?? 0
     return c > 0 ? ` (${c})` : ''
+  }
+
+  const renderQuadrants = (x: number, y: number, w: number, h: number, title: string) => {
+    const gap = 4
+    const qw = (w - gap) / 2
+    const qh = (h - gap) / 2
+    const quads: { id: CarZone; label: string; qx: number; qy: number }[] = [
+      { id: 'trunk-fl', label: 'FL', qx: x, qy: y },
+      { id: 'trunk-fr', label: 'FR', qx: x + qw + gap, qy: y },
+      { id: 'trunk-rl', label: 'RL', qx: x, qy: y + qh + gap },
+      { id: 'trunk-rr', label: 'RR', qx: x + qw + gap, qy: y + qh + gap },
+    ]
+    return (
+      <g>
+        {quads.map((q) => (
+          <g key={q.id} onClick={() => onSelectZone(q.id)} className="cursor-pointer">
+            <rect x={q.qx} y={q.qy} width={qw} height={qh} rx="6" strokeWidth="1.8" className={zoneFill(q.id)} />
+            <text
+              x={q.qx + qw / 2}
+              y={q.qy + qh / 2 + 4}
+              textAnchor="middle"
+              className={`text-[10px] ${zoneText(q.id)}`}
+            >
+              {q.label}
+              {countLabel(q.id)}
+            </text>
+          </g>
+        ))}
+        <text
+          x={x + w / 2}
+          y={y + h + 13}
+          textAnchor="middle"
+          className="fill-stone-400 text-[9px] font-bold uppercase tracking-wider"
+        >
+          {title}
+        </text>
+      </g>
+    )
   }
 
   return (
@@ -54,158 +114,148 @@ export function CarZoneDiagram({
         })}
       </div>
 
-      {/* Top-Down Interactive Vehicle SVG */}
+      {/* Top-Down Interactive Vehicle SVG with Open Doors & Quadrant Cargo/Bed */}
       <div className="flex flex-col items-center justify-center rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950/70 p-3">
         <svg
-          viewBox="0 0 240 330"
-          className={`w-full ${compact ? 'max-w-[200px]' : 'max-w-[230px]'} h-auto select-none`}
+          viewBox="0 0 280 345"
+          className={`w-full ${compact ? 'max-w-[225px]' : 'max-w-[260px]'} h-auto select-none`}
           role="img"
-          aria-label="Vehicle car area diagram"
+          aria-label="Vehicle car area diagram with open doors"
         >
+          {/* Open Doors */}
+          <OpenDoors hasRearDoors />
+
           {/* Side mirrors */}
-          <rect x="20" y="76" width="12" height="18" rx="4" className="fill-stone-400 dark:fill-stone-600" />
-          <rect x="208" y="76" width="12" height="18" rx="4" className="fill-stone-400 dark:fill-stone-600" />
+          <rect x="42" y="76" width="12" height="16" rx="4" className="fill-stone-400 dark:fill-stone-600" />
+          <rect x="226" y="76" width="12" height="16" rx="4" className="fill-stone-400 dark:fill-stone-600" />
 
           {vehicleType === 'truck' ? (
             <>
-              {/* Truck outer body: Cab + Bed */}
+              {/* Truck Cab */}
               <rect
-                x="32"
+                x="56"
                 y="14"
-                width="176"
+                width="168"
                 height="182"
                 rx="24"
                 className="fill-stone-300/40 dark:fill-stone-900 stroke-stone-500 dark:stroke-stone-600"
                 strokeWidth="2.5"
               />
-              {/* Truck Bed outer frame */}
+              {/* Truck Bed */}
               <rect
-                x="34"
+                x="58"
                 y="200"
-                width="172"
-                height="118"
+                width="164"
+                height="120"
                 rx="12"
                 className="fill-stone-300/30 dark:fill-stone-900 stroke-stone-500 dark:stroke-stone-600"
                 strokeWidth="2.5"
               />
-              {/* Hood & Windshield */}
+              {/* Windshield */}
               <path
-                d="M 46 66 Q 120 50 194 66 L 186 84 Q 120 74 54 84 Z"
+                d="M 68 66 Q 140 50 212 66 L 204 84 Q 140 74 76 84 Z"
                 className="fill-sky-400/25 stroke-stone-400 dark:stroke-stone-600"
                 strokeWidth="1.5"
               />
-              <text x="120" y="42" textAnchor="middle" className="fill-stone-400 text-[10px] font-bold tracking-widest">
+              <text x="140" y="42" textAnchor="middle" className="fill-stone-400 text-[10px] font-bold tracking-widest">
                 FRONT
               </text>
 
-              {/* Driver indicator */}
+              {/* Driver */}
               <rect
-                x="44"
+                x="68"
                 y="90"
-                width="68"
+                width="66"
                 height="44"
                 rx="8"
                 className="fill-stone-300/50 dark:fill-stone-800/40 stroke-stone-400/60 dark:stroke-stone-700"
                 strokeWidth="1.5"
                 strokeDasharray="3 3"
               />
-              <text x="78" y="116" textAnchor="middle" className="fill-stone-400 text-[10px] font-semibold">
+              <text x="101" y="116" textAnchor="middle" className="fill-stone-400 text-[10px] font-semibold">
                 Driver
               </text>
 
               {/* Front Passenger */}
               <g onClick={() => onSelectZone('front')} className="cursor-pointer">
-                <rect x="124" y="90" width="72" height="44" rx="8" strokeWidth="2" className={zoneFill('front')} />
-                <text x="160" y="116" textAnchor="middle" className={`text-[11px] ${zoneText('front')}`}>
+                <rect x="144" y="90" width="68" height="44" rx="8" strokeWidth="2" className={zoneFill('front')} />
+                <text x="178" y="116" textAnchor="middle" className={`text-[11px] ${zoneText('front')}`}>
                   Front{countLabel('front')}
                 </text>
               </g>
 
               {/* Cab Floor */}
               <g onClick={() => onSelectZone('floor')} className="cursor-pointer">
-                <rect x="44" y="138" width="152" height="18" rx="5" strokeWidth="1.5" className={zoneFill('floor')} />
-                <text x="120" y="151" textAnchor="middle" className={`text-[9.5px] ${zoneText('floor')}`}>
+                <rect x="68" y="138" width="144" height="18" rx="5" strokeWidth="1.5" className={zoneFill('floor')} />
+                <text x="140" y="151" textAnchor="middle" className={`text-[9.5px] ${zoneText('floor')}`}>
                   Cab Floor{countLabel('floor')}
                 </text>
               </g>
 
               {/* Rear Cab Left & Right */}
               <g onClick={() => onSelectZone('back-left')} className="cursor-pointer">
-                <rect x="44" y="160" width="72" height="30" rx="7" strokeWidth="2" className={zoneFill('back-left')} />
-                <text x="80" y="179" textAnchor="middle" className={`text-[10.5px] ${zoneText('back-left')}`}>
+                <rect x="68" y="160" width="68" height="30" rx="7" strokeWidth="2" className={zoneFill('back-left')} />
+                <text x="102" y="179" textAnchor="middle" className={`text-[10.5px] ${zoneText('back-left')}`}>
                   Back L{countLabel('back-left')}
                 </text>
               </g>
 
               <g onClick={() => onSelectZone('back-right')} className="cursor-pointer">
-                <rect x="124" y="160" width="72" height="30" rx="7" strokeWidth="2" className={zoneFill('back-right')} />
-                <text x="160" y="179" textAnchor="middle" className={`text-[10.5px] ${zoneText('back-right')}`}>
+                <rect x="144" y="160" width="68" height="30" rx="7" strokeWidth="2" className={zoneFill('back-right')} />
+                <text x="178" y="179" textAnchor="middle" className={`text-[10.5px] ${zoneText('back-right')}`}>
                   Back R{countLabel('back-right')}
                 </text>
               </g>
 
-              {/* Truck Bed */}
-              <g onClick={() => onSelectZone('trunk')} className="cursor-pointer">
-                <rect x="44" y="210" width="152" height="98" rx="8" strokeWidth="2" className={zoneFill('trunk')} />
-                <line x1="60" y1="224" x2="60" y2="294" stroke="currentColor" strokeOpacity="0.12" strokeWidth="2" />
-                <line x1="180" y1="224" x2="180" y2="294" stroke="currentColor" strokeOpacity="0.12" strokeWidth="2" />
-                <text x="120" y="264" textAnchor="middle" className={`text-[13px] ${zoneText('trunk')}`}>
-                  Truck Bed{countLabel('trunk')}
-                </text>
-              </g>
+              {/* Truck Bed Quadrants */}
+              {renderQuadrants(68, 208, 144, 102, 'Truck Bed')}
             </>
           ) : (
             <>
               {/* 4-Door Sedan / Seats-Down Outer Body */}
               <path
-                d="M 42 54 Q 42 16 120 16 Q 198 16 198 54 L 204 100 L 204 270 Q 204 316 120 316 Q 36 316 36 270 L 36 100 Z"
+                d="M 62 54 Q 62 16 140 16 Q 218 16 218 54 L 224 100 L 224 278 Q 224 322 140 322 Q 56 322 56 278 L 56 100 Z"
                 className="fill-stone-300/40 dark:fill-stone-900 stroke-stone-500 dark:stroke-stone-600"
                 strokeWidth="2.5"
               />
 
-              {/* Door seams */}
-              <line x1="36" y1="142" x2="46" y2="142" className="stroke-stone-400 dark:stroke-stone-600" strokeWidth="2" />
-              <line x1="194" y1="142" x2="204" y2="142" className="stroke-stone-400 dark:stroke-stone-600" strokeWidth="2" />
-              <line x1="36" y1="215" x2="46" y2="215" className="stroke-stone-400 dark:stroke-stone-600" strokeWidth="2" />
-              <line x1="194" y1="215" x2="204" y2="215" className="stroke-stone-400 dark:stroke-stone-600" strokeWidth="2" />
-
               {/* Windshield */}
               <path
-                d="M 48 68 Q 120 52 192 68 L 184 86 Q 120 76 56 86 Z"
+                d="M 68 68 Q 140 52 212 68 L 204 86 Q 140 76 76 86 Z"
                 className="fill-sky-400/25 stroke-stone-400 dark:stroke-stone-600"
                 strokeWidth="1.5"
               />
-              <text x="120" y="42" textAnchor="middle" className="fill-stone-400 text-[10px] font-bold tracking-widest">
+              <text x="140" y="42" textAnchor="middle" className="fill-stone-400 text-[10px] font-bold tracking-widest">
                 FRONT
               </text>
 
               {/* Driver Seat */}
               <rect
-                x="48"
+                x="68"
                 y="92"
                 width="66"
-                height="46"
+                height="44"
                 rx="8"
                 className="fill-stone-300/50 dark:fill-stone-800/40 stroke-stone-400/60 dark:stroke-stone-700"
                 strokeWidth="1.5"
                 strokeDasharray="3 3"
               />
-              <text x="81" y="119" textAnchor="middle" className="fill-stone-400 text-[10px] font-semibold">
+              <text x="101" y="118" textAnchor="middle" className="fill-stone-400 text-[10px] font-semibold">
                 Driver
               </text>
 
               {/* Front Passenger Seat */}
               <g onClick={() => onSelectZone('front')} className="cursor-pointer">
-                <rect x="126" y="92" width="66" height="46" rx="8" strokeWidth="2" className={zoneFill('front')} />
-                <text x="159" y="119" textAnchor="middle" className={`text-[11px] ${zoneText('front')}`}>
+                <rect x="146" y="92" width="66" height="44" rx="8" strokeWidth="2" className={zoneFill('front')} />
+                <text x="179" y="118" textAnchor="middle" className={`text-[11px] ${zoneText('front')}`}>
                   Front{countLabel('front')}
                 </text>
               </g>
 
               {/* Floor */}
               <g onClick={() => onSelectZone('floor')} className="cursor-pointer">
-                <rect x="48" y="143" width="144" height="20" rx="5" strokeWidth="1.5" className={zoneFill('floor')} />
-                <text x="120" y="157" textAnchor="middle" className={`text-[9.5px] ${zoneText('floor')}`}>
+                <rect x="68" y="141" width="144" height="19" rx="5" strokeWidth="1.5" className={zoneFill('floor')} />
+                <text x="140" y="154" textAnchor="middle" className={`text-[9.5px] ${zoneText('floor')}`}>
                   Floor{countLabel('floor')}
                 </text>
               </g>
@@ -213,25 +263,25 @@ export function CarZoneDiagram({
               {/* Back Left */}
               <g onClick={() => onSelectZone('back-left')} className="cursor-pointer">
                 <rect
-                  x="48"
-                  y="168"
+                  x="68"
+                  y="165"
                   width="66"
-                  height={vehicleType === 'sedan-seats-down' ? '56' : '48'}
+                  height={vehicleType === 'sedan-seats-down' ? '50' : '44'}
                   rx="8"
                   strokeWidth="2"
                   strokeDasharray={vehicleType === 'sedan-seats-down' ? '5 3' : undefined}
                   className={zoneFill('back-left')}
                 />
                 <text
-                  x="81"
-                  y={vehicleType === 'sedan-seats-down' ? '194' : '196'}
+                  x="101"
+                  y={vehicleType === 'sedan-seats-down' ? '188' : '191'}
                   textAnchor="middle"
                   className={`text-[10.5px] ${zoneText('back-left')}`}
                 >
                   Back L{countLabel('back-left')}
                 </text>
                 {vehicleType === 'sedan-seats-down' && (
-                  <text x="81" y="208" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8.5px]">
+                  <text x="101" y="202" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px]">
                     (folded)
                   </text>
                 )}
@@ -240,46 +290,38 @@ export function CarZoneDiagram({
               {/* Back Right */}
               <g onClick={() => onSelectZone('back-right')} className="cursor-pointer">
                 <rect
-                  x="126"
-                  y="168"
+                  x="146"
+                  y="165"
                   width="66"
-                  height={vehicleType === 'sedan-seats-down' ? '56' : '48'}
+                  height={vehicleType === 'sedan-seats-down' ? '50' : '44'}
                   rx="8"
                   strokeWidth="2"
                   strokeDasharray={vehicleType === 'sedan-seats-down' ? '5 3' : undefined}
                   className={zoneFill('back-right')}
                 />
                 <text
-                  x="159"
-                  y={vehicleType === 'sedan-seats-down' ? '194' : '196'}
+                  x="179"
+                  y={vehicleType === 'sedan-seats-down' ? '188' : '191'}
                   textAnchor="middle"
                   className={`text-[10.5px] ${zoneText('back-right')}`}
                 >
                   Back R{countLabel('back-right')}
                 </text>
                 {vehicleType === 'sedan-seats-down' && (
-                  <text x="159" y="208" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8.5px]">
+                  <text x="179" y="202" textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px]">
                     (folded)
                   </text>
                 )}
               </g>
 
-              {/* Trunk / Rear Cargo */}
-              <g onClick={() => onSelectZone('trunk')} className="cursor-pointer">
-                <rect
-                  x="48"
-                  y={vehicleType === 'sedan-seats-down' ? '230' : '228'}
-                  width="144"
-                  height="72"
-                  rx="14"
-                  strokeWidth="2"
-                  className={zoneFill('trunk')}
-                />
-                <text x="120" y="269" textAnchor="middle" className={`text-[12px] ${zoneText('trunk')}`}>
-                  {vehicleType === 'sedan-seats-down' ? 'Rear Cargo' : 'Trunk'}
-                  {countLabel('trunk')}
-                </text>
-              </g>
+              {/* Rear Cargo / Trunk Quadrants */}
+              {renderQuadrants(
+                68,
+                vehicleType === 'sedan-seats-down' ? 222 : 216,
+                144,
+                92,
+                vehicleType === 'sedan-seats-down' ? 'Rear Cargo' : 'Trunk',
+              )}
             </>
           )}
         </svg>
@@ -312,6 +354,82 @@ export function CarZoneDiagram({
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Compact visual vehicle badge for package cards — highlights the exact car zone
+ * without needing text labels (shows ? when zone is 'none').
+ */
+export function MiniCarZoneIcon({ zone, vehicleType }: { zone: CarZone; vehicleType: VehicleType }) {
+  if (zone === 'none') {
+    return (
+      <div className="flex h-11 w-9 items-center justify-center rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-base font-black text-stone-500 dark:text-stone-300">
+        ?
+      </div>
+    )
+  }
+
+  if (zone === 'other') {
+    return (
+      <div className="flex h-11 w-9 items-center justify-center rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-[10px] font-bold text-stone-600 dark:text-stone-300">
+        Other
+      </div>
+    )
+  }
+
+  const active = (target: CarZone) =>
+    zone === target || (zone === 'trunk' && target.startsWith('trunk-'))
+      ? 'fill-amber-500 stroke-amber-300'
+      : 'fill-stone-300/60 dark:fill-stone-700/60 stroke-transparent'
+
+  return (
+    <div className="flex h-12 w-10 items-center justify-center rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 p-0.5">
+      <svg viewBox="0 0 280 345" className="h-full w-full" aria-hidden="true">
+        <OpenDoors hasRearDoors />
+        {vehicleType === 'truck' ? (
+          <>
+            <rect
+              x="56"
+              y="14"
+              width="168"
+              height="182"
+              rx="24"
+              className="fill-stone-200/50 dark:fill-stone-900 stroke-stone-400 dark:stroke-stone-600"
+              strokeWidth="6"
+            />
+            <rect
+              x="58"
+              y="200"
+              width="164"
+              height="120"
+              rx="12"
+              className="fill-stone-200/40 dark:fill-stone-900 stroke-stone-400 dark:stroke-stone-600"
+              strokeWidth="6"
+            />
+          </>
+        ) : (
+          <path
+            d="M 62 54 Q 62 16 140 16 Q 218 16 218 54 L 224 100 L 224 278 Q 224 322 140 322 Q 56 322 56 278 L 56 100 Z"
+            className="fill-stone-200/50 dark:fill-stone-900 stroke-stone-400 dark:stroke-stone-600"
+            strokeWidth="6"
+          />
+        )}
+
+        {/* Front */}
+        <rect x="146" y="92" width="66" height="44" rx="8" strokeWidth="4" className={active('front')} />
+        {/* Floor */}
+        <rect x="68" y="141" width="144" height="19" rx="5" strokeWidth="4" className={active('floor')} />
+        {/* Back L & Back R */}
+        <rect x="68" y="165" width="66" height="44" rx="8" strokeWidth="4" className={active('back-left')} />
+        <rect x="146" y="165" width="66" height="44" rx="8" strokeWidth="4" className={active('back-right')} />
+        {/* Trunk / Bed 4 Quadrants */}
+        <rect x="68" y="216" width="70" height="44" rx="6" strokeWidth="4" className={active('trunk-fl')} />
+        <rect x="142" y="216" width="70" height="44" rx="6" strokeWidth="4" className={active('trunk-fr')} />
+        <rect x="68" y="264" width="70" height="44" rx="6" strokeWidth="4" className={active('trunk-rl')} />
+        <rect x="142" y="264" width="70" height="44" rx="6" strokeWidth="4" className={active('trunk-rr')} />
+      </svg>
     </div>
   )
 }

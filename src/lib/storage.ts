@@ -45,7 +45,22 @@ export function saveTheme(theme: ThemeMode): void {
 
 export function loadDefaultZone(): CarZone {
   const val = localStorage.getItem(KEYS.DEFAULT_ZONE) as CarZone | null
-  if (val && ['none', 'front', 'back-left', 'back-right', 'trunk', 'floor', 'other'].includes(val)) {
+  if (
+    val &&
+    [
+      'none',
+      'front',
+      'back-left',
+      'back-right',
+      'trunk',
+      'trunk-fl',
+      'trunk-fr',
+      'trunk-rl',
+      'trunk-rr',
+      'floor',
+      'other',
+    ].includes(val)
+  ) {
     return val
   }
   return 'none'

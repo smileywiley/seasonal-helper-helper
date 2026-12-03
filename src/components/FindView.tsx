@@ -22,6 +22,7 @@ import {
   type PackageStatus,
   type VehicleType,
 } from '../types'
+import { MiniCarZoneIcon } from './CarZoneDiagram'
 
 interface FindViewProps {
   packages: PackageItem[]
@@ -304,7 +305,17 @@ export function FindView({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => onPickZone(pkg)}
+                        title={`${zoneInfo.label} — tap to change car area`}
+                        aria-label={`Car area: ${zoneInfo.label}. Tap to change.`}
+                        className="shrink-0 active:scale-95 transition"
+                      >
+                        <MiniCarZoneIcon zone={pkg.zone} vehicleType={vehicleType} />
+                      </button>
+
                       <div className="font-mono tracking-tight leading-none">
                         {pkg.prefix && (
                           <span className="text-base font-bold text-stone-400 dark:text-stone-500">
@@ -323,15 +334,6 @@ export function FindView({
                           {pkg.code}
                         </span>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => onPickZone(pkg)}
-                        title="Tap to pick car area on diagram"
-                        className={`rounded-lg border px-2 py-0.5 text-xs font-bold active:scale-95 transition ${zoneInfo.badgeClass}`}
-                      >
-                        {pkg.zone === 'none' ? '?' : zoneInfo.label}
-                      </button>
 
                       {isInCar && areaCount > 1 && (
                         <span className="rounded-lg bg-stone-200 dark:bg-stone-800 px-2 py-0.5 text-[11px] font-bold text-stone-700 dark:text-stone-300">
