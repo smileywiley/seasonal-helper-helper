@@ -1,5 +1,6 @@
-import { Camera, ClipboardList, Moon, PackageCheck, QrCode, Search, Sun } from 'lucide-react'
+import { Camera, ClipboardList, Moon, PackageCheck, QrCode, Search, Sun, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { CarZoneDiagram } from './components/CarZoneDiagram'
 import { FindView } from './components/FindView'
 import { ReviewModal } from './components/ReviewModal'
 import { ScannerView } from './components/ScannerView'
@@ -11,13 +12,22 @@ import {
   loadDefaultZone,
   loadPackages,
   loadTheme,
+  loadVehicleType,
   saveArchives,
   saveDefaultZone,
   savePackages,
   saveTheme,
+  saveVehicleType,
 } from './lib/storage'
 import { formatTag, type ParsedTagResult } from './lib/tagParser'
-import { CAR_ZONES, type CarZone, type DayArchive, type PackageItem, type ThemeMode } from './types'
+import {
+  type CarZone,
+  type DayArchive,
+  type PackageItem,
+  type PackageStatus,
+  type ThemeMode,
+  type VehicleType,
+} from './types'
 
 type Tab = 'find' | 'scan' | 'shift'
 
@@ -43,9 +53,11 @@ export function App() {
   const [archives, setArchives] = useState<DayArchive[]>(() => loadArchives())
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme())
   const [defaultZone, setDefaultZone] = useState<CarZone>(() => loadDefaultZone())
+  const [vehicleType, setVehicleType] = useState<VehicleType>(() => loadVehicleType())
   const [activeTab, setActiveTab] = useState<Tab>('find')
   const [toast, setToast] = useState<ToastState | null>(null)
   const [modal, setModal] = useState<ModalState | null>(null)
+  const [zonePickerPkg, setZonePickerPkg] = useState<PackageItem | null>(null)
   const [showShare, setShowShare] = useState(false)
 
   useEffect(() => {
@@ -70,6 +82,10 @@ export function App() {
     saveDefaultZone(defaultZone)
   }, [defaultZone])
 
+  useEffect(() => {
+    saveVehicleType(vehicleType)
+  }, [vehicleType])
+
   const showToast = useCallback((message: string, undoPackageId?: string) => {
     setToast({ message, undoPackageId })
   }, [])
@@ -82,6 +98,7 @@ export function App() {
 
   const inCarCount = packages.filter((p) => p.status === 'in-car').length
   const deliveredCount = packages.filter((p) => p.status === 'delivered').length
+  const nonDeliverableCount = packages.filter((p) => p.status === 'non-deliverable').length
 
   const openNewReview = (parsed: ParsedTagResult, previewUrl?: string) => {
     setModal({
@@ -186,18 +203,20 @@ export function App() {
     [defaultZone, showToast],
   )
 
-  const handleToggleDelivered = (id: string) => {
+  const handleSetStatus = (id: string, status: PackageStatus) => {
     setPackages((prev) =>
       prev.map((p) => {
         if (p.id !== id) return p
-        const nextStatus = p.status === 'in-car' ? 'delivered' : 'in-car'
         return {
           ...p,
-          status: nextStatus,
-          deliveredAt: nextStatus === 'delivered' ? Date.now() : undefined,
+          status,
+          deliveredAt: status === 'in-car' ? undefined : Date.now(),
         }
       }),
     )
+    if (status === 'non-deliverable') {
+      showToast('Marked Non-Deliverable')
+    }
   }
 
   const handleDeliverMany = (ids: string[]) => {
@@ -211,15 +230,9 @@ export function App() {
     showToast(`Marked ${ids.length} packages delivered`)
   }
 
-  const handleCycleZone = (id: string) => {
-    setPackages((prev) =>
-      prev.map((p) => {
-        if (p.id !== id) return p
-        const idx = CAR_ZONES.findIndex((z) => z.id === p.zone)
-        const nextZone = CAR_ZONES[(idx + 1) % CAR_ZONES.length].id
-        return { ...p, zone: nextZone }
-      }),
-    )
+  const handleSelectZoneForPkg = (id: string, zone: CarZone) => {
+    setPackages((prev) => prev.map((p) => (p.id === id ? { ...p, zone } : p)))
+    setZonePickerPkg(null)
   }
 
   const handleDeletePackage = (id: string) => {
@@ -261,6 +274,12 @@ export function App() {
                 <span className="text-amber-600 dark:text-amber-400">{inCarCount} in car</span>
                 {' · '}
                 <span className="text-emerald-600 dark:text-emerald-400">{deliveredCount} delivered</span>
+                {nonDeliverableCount > 0 && (
+                  <>
+                    {' · '}
+                    <span className="text-rose-600 dark:text-rose-400">{nonDeliverableCount} non-deliv</span>
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -293,9 +312,10 @@ export function App() {
         {activeTab === 'find' && (
           <FindView
             packages={packages}
-            onToggleDelivered={handleToggleDelivered}
+            vehicleType={vehicleType}
+            onSetStatus={handleSetStatus}
             onDeliverMany={handleDeliverMany}
-            onCycleZone={handleCycleZone}
+            onPickZone={(pkg) => setZonePickerPkg(pkg)}
             onEdit={openEditModal}
             onDelete={handleDeletePackage}
             onGoToScan={() => setActiveTab('scan')}
@@ -315,7 +335,9 @@ export function App() {
             packages={packages}
             archives={archives}
             defaultZone={defaultZone}
+            vehicleType={vehicleType}
             onChangeDefaultZone={setDefaultZone}
+            onChangeVehicleType={setVehicleType}
             onStartNewDay={handleStartNewDay}
             onClearDelivered={handleClearDelivered}
             onDeleteArchive={handleDeleteArchive}
@@ -396,6 +418,8 @@ export function App() {
           initialName={modal.name}
           initialAddress={modal.address}
           initialZone={modal.zone}
+          vehicleType={vehicleType}
+          onChangeVehicleType={setVehicleType}
           candidateLines={modal.candidateLines}
           previewUrl={modal.previewUrl}
           existingPackages={packages}
@@ -403,6 +427,39 @@ export function App() {
           onSave={handleSaveModal}
           onClose={() => setModal(null)}
         />
+      )}
+
+      {/* Quick Car Area Diagram Picker Modal */}
+      {zonePickerPkg && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4">
+          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl p-5">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h2 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                  Set Car Area · <span className="font-mono text-amber-500">{zonePickerPkg.fullTag}</span>
+                </h2>
+                {zonePickerPkg.name && (
+                  <p className="text-xs text-stone-500 dark:text-stone-400">{zonePickerPkg.name}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setZonePickerPkg(null)}
+                className="rounded-full p-2 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <CarZoneDiagram
+              selectedZone={zonePickerPkg.zone}
+              vehicleType={vehicleType}
+              onSelectZone={(z) => handleSelectZoneForPkg(zonePickerPkg.id, z)}
+              onChangeVehicleType={setVehicleType}
+            />
+          </div>
+        </div>
       )}
 
       {showShare && <ShareModal onClose={() => setShowShare(false)} />}

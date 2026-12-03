@@ -1,13 +1,16 @@
 import { Calendar, Download, History, RotateCcw, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { downloadCsv } from '../lib/storage'
-import { CAR_ZONES, type CarZone, type DayArchive, type PackageItem } from '../types'
+import { type CarZone, type DayArchive, type PackageItem, type VehicleType } from '../types'
+import { CarZoneDiagram } from './CarZoneDiagram'
 
 interface ShiftViewProps {
   packages: PackageItem[]
   archives: DayArchive[]
   defaultZone: CarZone
+  vehicleType: VehicleType
   onChangeDefaultZone: (zone: CarZone) => void
+  onChangeVehicleType: (vehicle: VehicleType) => void
   onStartNewDay: () => void
   onClearDelivered: () => void
   onDeleteArchive: (id: string) => void
@@ -17,7 +20,9 @@ export function ShiftView({
   packages,
   archives,
   defaultZone,
+  vehicleType,
   onChangeDefaultZone,
+  onChangeVehicleType,
   onStartNewDay,
   onClearDelivered,
   onDeleteArchive,
@@ -26,6 +31,15 @@ export function ShiftView({
 
   const inCar = packages.filter((p) => p.status === 'in-car')
   const delivered = packages.filter((p) => p.status === 'delivered')
+  const nonDeliverable = packages.filter((p) => p.status === 'non-deliverable')
+
+  const inCarZoneCounts = useMemo(() => {
+    const counts: Partial<Record<CarZone, number>> = {}
+    for (const p of inCar) {
+      counts[p.zone] = (counts[p.zone] ?? 0) + 1
+    }
+    return counts
+  }, [inCar])
 
   return (
     <div className="flex flex-col gap-4">
@@ -34,62 +48,41 @@ export function ShiftView({
         <h2 className="text-sm font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3">
           Today&apos;s Shift
         </h2>
-        <div className="grid grid-cols-3 gap-2.5 text-center">
-          <div className="rounded-xl bg-stone-100 dark:bg-stone-800/80 p-3">
-            <div className="text-2xl font-black text-stone-900 dark:text-stone-100">{packages.length}</div>
-            <div className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">Total</div>
+        <div className="grid grid-cols-4 gap-2 text-center">
+          <div className="rounded-xl bg-stone-100 dark:bg-stone-800/80 p-2.5">
+            <div className="text-xl font-black text-stone-900 dark:text-stone-100">{packages.length}</div>
+            <div className="text-[10px] font-semibold text-stone-500 dark:text-stone-400">Total</div>
           </div>
-          <div className="rounded-xl bg-amber-500/15 p-3">
-            <div className="text-2xl font-black text-amber-700 dark:text-amber-400">{inCar.length}</div>
-            <div className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">In Car</div>
+          <div className="rounded-xl bg-amber-500/15 p-2.5">
+            <div className="text-xl font-black text-amber-700 dark:text-amber-400">{inCar.length}</div>
+            <div className="text-[10px] font-semibold text-amber-800 dark:text-amber-300">In Car</div>
           </div>
-          <div className="rounded-xl bg-emerald-500/15 p-3">
-            <div className="text-2xl font-black text-emerald-700 dark:text-emerald-400">{delivered.length}</div>
-            <div className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">Delivered</div>
+          <div className="rounded-xl bg-emerald-500/15 p-2.5">
+            <div className="text-xl font-black text-emerald-700 dark:text-emerald-400">{delivered.length}</div>
+            <div className="text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">Delivered</div>
+          </div>
+          <div className="rounded-xl bg-rose-500/15 p-2.5">
+            <div className="text-xl font-black text-rose-700 dark:text-rose-400">{nonDeliverable.length}</div>
+            <div className="text-[10px] font-semibold text-rose-800 dark:text-rose-300">Non-Deliv</div>
           </div>
         </div>
-
-        {/* In-Car Zone Breakdown */}
-        {inCar.length > 0 && (
-          <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800">
-            <p className="text-xs font-semibold text-stone-500 dark:text-stone-400 mb-2">Remaining by Car Zone</p>
-            <div className="flex flex-wrap gap-1.5">
-              {CAR_ZONES.map((z) => {
-                const count = inCar.filter((p) => p.zone === z.id).length
-                if (count === 0) return null
-                return (
-                  <span key={z.id} className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${z.badgeClass}`}>
-                    {z.label}: {count}
-                  </span>
-                )
-              })}
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Default Car Zone for Auto-Scan */}
+      {/* Vehicle Outline & Default Location Diagram */}
       <div className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 shadow-xs">
-        <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 mb-1">Default Car Zone</h3>
+        <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 mb-1">
+          Vehicle Layout &amp; Default Area
+        </h3>
         <p className="text-xs text-stone-500 dark:text-stone-400 mb-3">
-          Pre-selected when scanning or using Auto-Scan mode.
+          Choose your vehicle outline and default area for new scans (numbers show packages currently in car).
         </p>
-        <div className="grid grid-cols-3 gap-2">
-          {CAR_ZONES.map((z) => (
-            <button
-              key={z.id}
-              type="button"
-              onClick={() => onChangeDefaultZone(z.id)}
-              className={`rounded-xl py-2 px-2 text-xs font-bold border transition ${
-                defaultZone === z.id
-                  ? 'bg-amber-500 text-stone-950 border-amber-500'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
-              }`}
-            >
-              {z.label}
-            </button>
-          ))}
-        </div>
+        <CarZoneDiagram
+          selectedZone={defaultZone}
+          vehicleType={vehicleType}
+          onSelectZone={onChangeDefaultZone}
+          onChangeVehicleType={onChangeVehicleType}
+          zoneCounts={inCarZoneCounts}
+        />
       </div>
 
       {/* Shift Actions */}
@@ -180,6 +173,7 @@ export function ShiftView({
                   </div>
                   <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
                     {arch.deliveredCount}/{arch.totalCount} delivered
+                    {arch.nonDeliverableCount ? ` · ${arch.nonDeliverableCount} non-deliv` : ''}
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">

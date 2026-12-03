@@ -1,7 +1,8 @@
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Info, X } from 'lucide-react'
 import { useState } from 'react'
 import { formatTag } from '../lib/tagParser'
-import { CAR_ZONES, getZoneOption, type CarZone, type PackageItem } from '../types'
+import { getZoneOption, type CarZone, type PackageItem, type VehicleType } from '../types'
+import { CarZoneDiagram } from './CarZoneDiagram'
 
 interface ReviewModalProps {
   initialPrefix: string
@@ -9,6 +10,8 @@ interface ReviewModalProps {
   initialName: string
   initialAddress: string
   initialZone: CarZone
+  vehicleType: VehicleType
+  onChangeVehicleType: (vehicle: VehicleType) => void
   candidateLines?: string[]
   previewUrl?: string
   existingPackages: PackageItem[]
@@ -29,6 +32,8 @@ export function ReviewModal({
   initialName,
   initialAddress,
   initialZone,
+  vehicleType,
+  onChangeVehicleType,
   candidateLines = [],
   previewUrl,
   existingPackages,
@@ -150,30 +155,18 @@ export function ReviewModal({
             </div>
           </div>
 
-          {/* Car Zone Picker */}
+          {/* Car Zone Picker (Interactive Diagram) */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">
               Where in Car?
             </label>
-            <div className="grid grid-cols-3 gap-2">
-              {CAR_ZONES.map((z) => {
-                const active = zone === z.id
-                return (
-                  <button
-                    key={z.id}
-                    type="button"
-                    onClick={() => setZone(z.id)}
-                    className={`rounded-xl py-2.5 px-2 text-xs font-bold border transition active:scale-95 ${
-                      active
-                        ? 'bg-amber-500 text-stone-950 border-amber-500 shadow-sm'
-                        : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700'
-                    }`}
-                  >
-                    {z.label}
-                  </button>
-                )
-              })}
-            </div>
+            <CarZoneDiagram
+              selectedZone={zone}
+              vehicleType={vehicleType}
+              onSelectZone={setZone}
+              onChangeVehicleType={onChangeVehicleType}
+              compact
+            />
           </div>
 
           {/* Name */}

@@ -1,4 +1,5 @@
 import {
+  Ban,
   CheckCircle2,
   Delete,
   Grid,
@@ -13,13 +14,21 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { filterPackages } from '../lib/storage'
-import { CAR_ZONES, getZoneOption, type CarZone, type PackageItem } from '../types'
+import {
+  CAR_ZONES,
+  getZoneOption,
+  type CarZone,
+  type PackageItem,
+  type PackageStatus,
+  type VehicleType,
+} from '../types'
 
 interface FindViewProps {
   packages: PackageItem[]
-  onToggleDelivered: (id: string) => void
+  vehicleType: VehicleType
+  onSetStatus: (id: string, status: PackageStatus) => void
   onDeliverMany: (ids: string[]) => void
-  onCycleZone: (id: string) => void
+  onPickZone: (pkg: PackageItem) => void
   onEdit: (pkg: PackageItem) => void
   onDelete: (id: string) => void
   onGoToScan: () => void
@@ -27,20 +36,25 @@ interface FindViewProps {
 
 export function FindView({
   packages,
-  onToggleDelivered,
+  vehicleType,
+  onSetStatus,
   onDeliverMany,
-  onCycleZone,
+  onPickZone,
   onEdit,
   onDelete,
   onGoToScan,
 }: FindViewProps) {
   const [query, setQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'in-car' | 'delivered' | 'all'>('in-car')
+  const [statusFilter, setStatusFilter] = useState<'all' | PackageStatus>('in-car')
   const [zoneFilter, setZoneFilter] = useState<CarZone | 'all'>('all')
   const [showNumpad, setShowNumpad] = useState(true)
 
   const inCarCount = useMemo(() => packages.filter((p) => p.status === 'in-car').length, [packages])
   const deliveredCount = useMemo(() => packages.filter((p) => p.status === 'delivered').length, [packages])
+  const nonDeliverableCount = useMemo(
+    () => packages.filter((p) => p.status === 'non-deliverable').length,
+    [packages],
+  )
 
   const inCarAreaCounts = useMemo(() => {
     const counts: Record<string, number> = {}
@@ -170,6 +184,17 @@ export function FindView({
         </button>
         <button
           type="button"
+          onClick={() => setStatusFilter('non-deliverable')}
+          className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+            statusFilter === 'non-deliverable'
+              ? 'bg-rose-600 text-white'
+              : 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
+          }`}
+        >
+          Non-Deliv ({nonDeliverableCount})
+        </button>
+        <button
+          type="button"
           onClick={() => setStatusFilter('all')}
           className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
             statusFilter === 'all'
@@ -195,20 +220,23 @@ export function FindView({
           >
             All Zones
           </button>
-          {CAR_ZONES.map((z) => (
-            <button
-              key={z.id}
-              type="button"
-              onClick={() => setZoneFilter(zoneFilter === z.id ? 'all' : z.id)}
-              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition ${
-                zoneFilter === z.id
-                  ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                  : 'border-stone-200 dark:border-stone-800 text-stone-500 dark:text-stone-400'
-              }`}
-            >
-              {z.shortLabel}
-            </button>
-          ))}
+          {CAR_ZONES.map((z) => {
+            const label = getZoneOption(z.id, vehicleType).shortLabel
+            return (
+              <button
+                key={z.id}
+                type="button"
+                onClick={() => setZoneFilter(zoneFilter === z.id ? 'all' : z.id)}
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition ${
+                  zoneFilter === z.id
+                    ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                    : 'border-stone-200 dark:border-stone-800 text-stone-500 dark:text-stone-400'
+                }`}
+              >
+                {label}
+              </button>
+            )
+          })}
         </div>
       )}
 
@@ -258,8 +286,10 @@ export function FindView({
       ) : (
         <div className="flex flex-col gap-2.5">
           {results.map((pkg) => {
-            const zoneInfo = getZoneOption(pkg.zone)
+            const zoneInfo = getZoneOption(pkg.zone, vehicleType)
             const isDelivered = pkg.status === 'delivered'
+            const isNonDeliverable = pkg.status === 'non-deliverable'
+            const isInCar = pkg.status === 'in-car'
             const areaCount = inCarAreaCounts[pkg.code] ?? 0
             return (
               <div
@@ -267,7 +297,9 @@ export function FindView({
                 className={`rounded-2xl border p-3.5 transition ${
                   isDelivered
                     ? 'border-emerald-500/30 bg-emerald-500/5 opacity-80'
-                    : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-xs'
+                    : isNonDeliverable
+                      ? 'border-rose-500/35 bg-rose-500/5 opacity-85'
+                      : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-xs'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -283,7 +315,9 @@ export function FindView({
                           className={`text-3xl font-black ${
                             isDelivered
                               ? 'text-emerald-600 dark:text-emerald-400 line-through'
-                              : 'text-stone-900 dark:text-amber-400'
+                              : isNonDeliverable
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : 'text-stone-900 dark:text-amber-400'
                           }`}
                         >
                           {pkg.code}
@@ -292,16 +326,22 @@ export function FindView({
 
                       <button
                         type="button"
-                        onClick={() => onCycleZone(pkg.id)}
-                        title="Tap to change car zone"
+                        onClick={() => onPickZone(pkg)}
+                        title="Tap to pick car area on diagram"
                         className={`rounded-lg border px-2 py-0.5 text-xs font-bold active:scale-95 transition ${zoneInfo.badgeClass}`}
                       >
-                        {zoneInfo.label}
+                        {pkg.zone === 'none' ? '?' : zoneInfo.label}
                       </button>
 
-                      {!isDelivered && areaCount > 1 && (
+                      {isInCar && areaCount > 1 && (
                         <span className="rounded-lg bg-stone-200 dark:bg-stone-800 px-2 py-0.5 text-[11px] font-bold text-stone-700 dark:text-stone-300">
                           ×{areaCount} in area
+                        </span>
+                      )}
+
+                      {isNonDeliverable && (
+                        <span className="rounded-lg bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                          Non-Deliverable
                         </span>
                       )}
                     </div>
@@ -321,28 +361,37 @@ export function FindView({
                     )}
                   </div>
 
-                  {/* Primary Deliver / Restore Button */}
-                  <button
-                    type="button"
-                    onClick={() => onToggleDelivered(pkg.id)}
-                    className={`shrink-0 flex flex-col items-center justify-center rounded-xl px-3.5 py-2.5 text-xs font-extrabold active:scale-95 transition ${
-                      isDelivered
-                        ? 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-200'
-                        : 'bg-emerald-500 text-stone-950 shadow-sm'
-                    }`}
-                  >
-                    {isDelivered ? (
-                      <>
-                        <RotateCcw className="h-5 w-5 mb-0.5" />
-                        <span>Undo</span>
-                      </>
-                    ) : (
-                      <>
+                  {/* Primary Action Buttons */}
+                  {isInCar ? (
+                    <div className="shrink-0 flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onSetStatus(pkg.id, 'non-deliverable')}
+                        title="Mark Non-Deliverable"
+                        className="flex flex-col items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/10 px-2.5 py-2.5 text-[11px] font-bold text-rose-700 dark:text-rose-300 active:scale-95 transition"
+                      >
+                        <Ban className="h-4 w-4 mb-0.5" />
+                        <span>Non</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSetStatus(pkg.id, 'delivered')}
+                        className="flex flex-col items-center justify-center rounded-xl bg-emerald-500 px-3.5 py-2.5 text-xs font-extrabold text-stone-950 shadow-sm active:scale-95 transition"
+                      >
                         <CheckCircle2 className="h-5 w-5 mb-0.5" />
                         <span>Deliver</span>
-                      </>
-                    )}
-                  </button>
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onSetStatus(pkg.id, 'in-car')}
+                      className="shrink-0 flex flex-col items-center justify-center rounded-xl bg-stone-200 dark:bg-stone-800 px-3.5 py-2.5 text-xs font-extrabold text-stone-700 dark:text-stone-200 active:scale-95 transition"
+                    >
+                      <RotateCcw className="h-5 w-5 mb-0.5" />
+                      <span>Undo</span>
+                    </button>
+                  )}
                 </div>
 
                 {/* Secondary row: timestamp + edit/delete */}
@@ -350,7 +399,9 @@ export function FindView({
                   <span>
                     Scanned {new Date(pkg.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                     {pkg.deliveredAt
-                      ? ` · Delivered ${new Date(pkg.deliveredAt).toLocaleTimeString([], {
+                      ? ` · ${isNonDeliverable ? 'Non-Deliv' : 'Delivered'} ${new Date(
+                          pkg.deliveredAt,
+                        ).toLocaleTimeString([], {
                           hour: 'numeric',
                           minute: '2-digit',
                         })}`

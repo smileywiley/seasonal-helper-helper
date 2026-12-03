@@ -54,6 +54,24 @@ describe('filterPackages', () => {
     expect(filterPackages(samplePackages, 'vance', 'all').map((p) => p.id)).toEqual(['2'])
     expect(filterPackages(samplePackages, 'pine', 'all').map((p) => p.id)).toEqual(['3'])
   })
+
+  it('filters by non-deliverable status', () => {
+    const withNonDeliv: PackageItem[] = [
+      ...samplePackages,
+      {
+        id: '4',
+        prefix: '412',
+        code: '8042',
+        fullTag: '412-8042',
+        name: 'Locked Gate',
+        address: '999 Hill Rd',
+        zone: 'none',
+        status: 'non-deliverable',
+        createdAt: 4000,
+      },
+    ]
+    expect(filterPackages(withNonDeliv, '', 'non-deliverable').map((p) => p.id)).toEqual(['4'])
+  })
 })
 
 describe('buildPackagesCsv', () => {

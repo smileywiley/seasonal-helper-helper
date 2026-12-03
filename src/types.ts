@@ -1,6 +1,8 @@
-export type CarZone = 'front' | 'back-left' | 'back-right' | 'trunk' | 'floor' | 'other'
+export type CarZone = 'none' | 'front' | 'back-left' | 'back-right' | 'trunk' | 'floor' | 'other'
 
-export type PackageStatus = 'in-car' | 'delivered'
+export type VehicleType = 'sedan' | 'sedan-seats-down' | 'truck'
+
+export type PackageStatus = 'in-car' | 'delivered' | 'non-deliverable'
 
 export type ThemeMode = 'dark' | 'light'
 
@@ -23,6 +25,7 @@ export interface DayArchive {
   dateLabel: string
   totalCount: number
   deliveredCount: number
+  nonDeliverableCount?: number
   packages: PackageItem[]
   archivedAt: number
 }
@@ -35,6 +38,12 @@ export interface CarZoneOption {
 }
 
 export const CAR_ZONES: CarZoneOption[] = [
+  {
+    id: 'none',
+    label: 'No Location',
+    shortLabel: '?',
+    badgeClass: 'bg-stone-500/15 text-stone-600 dark:text-stone-300 border-stone-500/30',
+  },
   {
     id: 'front',
     label: 'Front Seat',
@@ -55,7 +64,7 @@ export const CAR_ZONES: CarZoneOption[] = [
   },
   {
     id: 'trunk',
-    label: 'Trunk / Hatch',
+    label: 'Trunk / Bed',
     shortLabel: 'Trunk',
     badgeClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30',
   },
@@ -73,6 +82,19 @@ export const CAR_ZONES: CarZoneOption[] = [
   },
 ]
 
-export function getZoneOption(zone: CarZone): CarZoneOption {
-  return CAR_ZONES.find((z) => z.id === zone) ?? CAR_ZONES[CAR_ZONES.length - 1]
+export const VEHICLE_TYPES: { id: VehicleType; label: string }[] = [
+  { id: 'sedan', label: '4-Door Sedan' },
+  { id: 'sedan-seats-down', label: 'Seats Down' },
+  { id: 'truck', label: 'Truck' },
+]
+
+export function getZoneOption(zone: CarZone, vehicleType?: VehicleType): CarZoneOption {
+  const found = CAR_ZONES.find((z) => z.id === zone) ?? CAR_ZONES[0]
+  if (zone === 'trunk' && vehicleType === 'truck') {
+    return { ...found, label: 'Truck Bed', shortLabel: 'Bed' }
+  }
+  if (zone === 'trunk' && vehicleType === 'sedan-seats-down') {
+    return { ...found, label: 'Rear Cargo', shortLabel: 'Cargo' }
+  }
+  return found
 }

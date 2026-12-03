@@ -1,10 +1,11 @@
-import type { CarZone, DayArchive, PackageItem, ThemeMode } from '../types'
+import type { CarZone, DayArchive, PackageItem, PackageStatus, ThemeMode, VehicleType } from '../types'
 
 const KEYS = {
   PACKAGES: 'ups_car_tracker_packages_v1',
   ARCHIVES: 'ups_car_tracker_archives_v1',
   THEME: 'ups_car_tracker_theme_v1',
   DEFAULT_ZONE: 'ups_car_tracker_default_zone_v1',
+  VEHICLE_TYPE: 'ups_car_tracker_vehicle_type_v1',
 } as const
 
 function safeParse<T>(raw: string | null, fallback: T): T {
@@ -44,20 +45,32 @@ export function saveTheme(theme: ThemeMode): void {
 
 export function loadDefaultZone(): CarZone {
   const val = localStorage.getItem(KEYS.DEFAULT_ZONE) as CarZone | null
-  if (val && ['front', 'back-left', 'back-right', 'trunk', 'floor', 'other'].includes(val)) {
+  if (val && ['none', 'front', 'back-left', 'back-right', 'trunk', 'floor', 'other'].includes(val)) {
     return val
   }
-  return 'trunk'
+  return 'none'
 }
 
 export function saveDefaultZone(zone: CarZone): void {
   localStorage.setItem(KEYS.DEFAULT_ZONE, zone)
 }
 
+export function loadVehicleType(): VehicleType {
+  const val = localStorage.getItem(KEYS.VEHICLE_TYPE) as VehicleType | null
+  if (val && ['sedan', 'sedan-seats-down', 'truck'].includes(val)) {
+    return val
+  }
+  return 'sedan'
+}
+
+export function saveVehicleType(vehicle: VehicleType): void {
+  localStorage.setItem(KEYS.VEHICLE_TYPE, vehicle)
+}
+
 export function filterPackages(
   packages: PackageItem[],
   query: string,
-  statusFilter: 'all' | 'in-car' | 'delivered',
+  statusFilter: 'all' | PackageStatus,
   zoneFilter: CarZone | 'all' = 'all',
 ): PackageItem[] {
   const q = query.trim().toLowerCase()
@@ -133,6 +146,7 @@ export function createDayArchive(packages: PackageItem[]): DayArchive {
     dateLabel,
     totalCount: packages.length,
     deliveredCount: packages.filter((p) => p.status === 'delivered').length,
+    nonDeliverableCount: packages.filter((p) => p.status === 'non-deliverable').length,
     packages,
     archivedAt: Date.now(),
   }
