@@ -1,6 +1,6 @@
-import { Camera, Flashlight, ImagePlus, Keyboard, Loader2, RefreshCw, VideoOff, Zap } from 'lucide-react'
+import { Camera, Flashlight, FlaskConical, ImagePlus, Keyboard, Loader2, RefreshCw, VideoOff, Zap } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { playScanBeep, recognizeCanvasText, recognizeImageFile } from '../lib/ocr'
+import { generateSampleStickerCanvas, playScanBeep, recognizeCanvasText, recognizeImageFile } from '../lib/ocr'
 import { parseDailyTagText, type ParsedTagResult } from '../lib/tagParser'
 
 interface ScannerViewProps {
@@ -377,6 +377,40 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
             Manual Entry
           </button>
         </div>
+
+        <button
+          type="button"
+          disabled={isProcessing}
+          onClick={() => {
+            if (isProcessing) return
+            setIsProcessing(true)
+            setStatusHint('Running OCR on sample tag…')
+            void (async () => {
+              try {
+                const canvas = generateSampleStickerCanvas()
+                const previewUrl = canvas.toDataURL('image/jpeg', 0.9)
+                const text = await recognizeCanvasText(canvas)
+                const parsed = parseDailyTagText(text)
+                playScanBeep()
+                onScanReview(parsed, previewUrl)
+                setStatusHint('Align the daily tag inside the frame')
+              } catch (err) {
+                const msg = err instanceof Error ? err.message : 'OCR failed'
+                setStatusHint(`OCR error: ${msg}`)
+              } finally {
+                setIsProcessing(false)
+              }
+            })()
+          }}
+          className="flex items-center justify-center gap-2 rounded-xl border border-stone-300 dark:border-stone-700 py-2.5 text-xs font-semibold text-stone-600 dark:text-stone-300 disabled:opacity-50 active:scale-[0.98] transition"
+        >
+          {isProcessing ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-500" />
+          ) : (
+            <FlaskConical className="h-3.5 w-3.5 text-amber-500" />
+          )}
+          {isProcessing ? statusHint : 'Test OCR with Sample Tag'}
+        </button>
       </div>
 
       <input

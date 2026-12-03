@@ -112,3 +112,57 @@ export function playScanBeep(): void {
     // Ignore audio errors on restricted devices
   }
 }
+
+/**
+ * Generates a realistic synthetic thermal daily tag image on a canvas
+ * so drivers can test the real Tesseract OCR pipeline without a physical label.
+ */
+export function generateSampleStickerCanvas(): HTMLCanvasElement {
+  const samples = [
+    { tag: 'R2B-8042', name: 'SARAH JENKINS', street: '1428 OAKRIDGE DR', city: 'PORTLAND, OR 97205' },
+    { tag: '412-1049', name: 'MARCUS VANCE', street: '742 EVERGREEN TER', city: 'SEATTLE, WA 98101' },
+    { tag: 'A7C-3391', name: 'ELENA ROSTOVA', street: '519 PINEHURST LN', city: 'TACOMA, WA 98402' },
+  ]
+  const pick = samples[Math.floor(Math.random() * samples.length)]
+
+  const canvas = document.createElement('canvas')
+  canvas.width = 720
+  canvas.height = 420
+  const ctx = canvas.getContext('2d')!
+
+  // Thermal sticker background
+  ctx.fillStyle = '#fafaf9'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+  // Border
+  ctx.strokeStyle = '#d6d3d1'
+  ctx.lineWidth = 4
+  ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32)
+
+  // Header bar
+  ctx.fillStyle = '#1c1917'
+  ctx.font = 'bold 24px monospace'
+  ctx.fillText('UPS DAILY TAG', 42, 64)
+
+  // Big xxx-yyyy
+  ctx.font = '900 72px monospace'
+  ctx.fillText(pick.tag, 42, 152)
+
+  // Divider
+  ctx.strokeStyle = '#1c1917'
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(42, 178)
+  ctx.lineTo(canvas.width - 42, 178)
+  ctx.stroke()
+
+  // Name & Address
+  ctx.font = 'bold 34px sans-serif'
+  ctx.fillText(pick.name, 42, 236)
+
+  ctx.font = '600 30px sans-serif'
+  ctx.fillText(pick.street, 42, 290)
+  ctx.fillText(pick.city, 42, 336)
+
+  return canvas
+}
