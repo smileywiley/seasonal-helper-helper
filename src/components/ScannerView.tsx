@@ -133,7 +133,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
       onScanReview(parsed, previewUrl)
       setStatusHint('Align the PAL sticker inside the frame')
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'OCR failed'
+      const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : JSON.stringify(err)
       setStatusHint(`Scan error: ${msg}`)
     } finally {
       setIsProcessing(false)
@@ -395,7 +395,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
                 onScanReview(parsed, previewUrl)
                 setStatusHint('Align the PAL sticker inside the frame')
               } catch (err) {
-                const msg = err instanceof Error ? err.message : 'OCR failed'
+                const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : JSON.stringify(err)
                 setStatusHint(`OCR error: ${msg}`)
               } finally {
                 setIsProcessing(false)
@@ -411,6 +411,10 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
           )}
           {isProcessing ? statusHint : 'Test OCR with Sample PAL'}
         </button>
+
+        {(statusHint.startsWith('OCR error:') || statusHint.startsWith('Photo error:')) && (
+          <p className="text-center text-xs font-semibold text-rose-500">{statusHint}</p>
+        )}
       </div>
 
       <input

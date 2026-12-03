@@ -4,7 +4,13 @@ let workerPromise: Promise<Worker> | null = null
 
 export async function getOcrWorker(): Promise<Worker> {
   if (!workerPromise) {
-    workerPromise = createWorker('eng').catch((err) => {
+    const baseUrl = new URL('./tesseract/', window.location.href).href
+    workerPromise = createWorker('eng', 1, {
+      workerBlobURL: false,
+      workerPath: `${baseUrl}worker.min.js`,
+      corePath: baseUrl,
+      langPath: baseUrl.slice(0, -1),
+    }).catch((err) => {
       workerPromise = null
       throw err
     })
