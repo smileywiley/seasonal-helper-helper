@@ -133,12 +133,13 @@ export function ReviewModal({
             <div className="flex items-center gap-2">
               <input
                 type="text"
-                inputMode="numeric"
+                inputMode="text"
+                autoCapitalize="characters"
                 maxLength={4}
                 placeholder="xxx"
                 value={prefix}
-                onChange={(e) => setPrefix(e.target.value.replace(/[^\d]/g, ''))}
-                className="w-24 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3 py-3 text-center font-mono text-xl font-bold text-stone-700 dark:text-stone-300 focus:border-amber-500 focus:outline-none"
+                onChange={(e) => setPrefix(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())}
+                className="w-24 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3 py-3 text-center font-mono text-xl font-bold uppercase text-stone-700 dark:text-stone-300 focus:border-amber-500 focus:outline-none"
               />
               <span className="text-2xl font-bold text-stone-400">-</span>
               <input

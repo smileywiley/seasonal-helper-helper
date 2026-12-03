@@ -14,9 +14,19 @@ describe('extractDailyTag', () => {
     expect(res.code).toBe('0039')
   })
 
-  it('normalizes OCR character confusions like O and l', () => {
-    const res = extractDailyTag('4lO-8O42')
-    expect(res.prefix).toBe('410')
+  it('supports letters and alphanumeric xxx prefixes', () => {
+    const res1 = extractDailyTag('ABC-8042\nJANE DOE')
+    expect(res1.prefix).toBe('ABC')
+    expect(res1.code).toBe('8042')
+
+    const res2 = extractDailyTag('r2b-0194\nJOHN SMITH')
+    expect(res2.prefix).toBe('R2B')
+    expect(res2.code).toBe('0194')
+  })
+
+  it('normalizes OCR character confusions in yyyy while preserving letters in xxx', () => {
+    const res = extractDailyTag('ABC-8O42')
+    expect(res.prefix).toBe('ABC')
     expect(res.code).toBe('8042')
   })
 

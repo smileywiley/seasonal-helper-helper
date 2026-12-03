@@ -37,36 +37,50 @@ function normalizeDigits(token: string): string {
 }
 
 /**
- * Extracts xxx-yyyy from OCR text while avoiding 10-digit phone numbers like 555-123-4567.
+ * Extracts xxx-yyyy from OCR text (where xxx can be letters and/or digits, and yyyy is 4 digits),
+ * while avoiding 10-digit phone numbers like 800-555-1234.
  */
 export function extractDailyTag(rawText: string): { prefix: string; code: string; matchedLineIndex: number } {
   const lines = rawText.split(/\r?\n/)
 
-  // Pass 1: Strict digits xxx-yyyy (not preceded by `digits-` like a phone number)
+  // Pass 1: Strict 3-char alphanumeric xxx-yyyy (e.g. 412-8042, ABC-8042, R1A-8042)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    const strictRegex = /(?<!\d[-–—.\s])(?<!\d)(\d{2,4})\s*[-–—._]\s*(\d{4})(?!\d)/g
-    let match: RegExpExecArray | null
-    while ((match = strictRegex.exec(line)) !== null) {
+    const strictThreeRegex = /(?<![A-Za-z0-9-])([A-Za-z0-9]{3})\s*[-–—._]\s*(\d{4})(?!\d)/g
+    const match = strictThreeRegex.exec(line)
+    if (match) {
       return {
-        prefix: match[1],
+        prefix: match[1].toUpperCase(),
         code: match[2],
         matchedLineIndex: i,
       }
     }
   }
 
-  // Pass 2: Allow common OCR digit confusions (O->0, l->1, etc.) on short tokens
+  // Pass 2: 2-4 char alphanumeric xxx-yyyy
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    const fuzzyRegex = /(?<![A-Za-z0-9-])([0-9OoQDIl|!ZzSsBb]{2,4})\s*[-–—._]\s*([0-9OoQDIl|!ZzSsBb]{4})(?![A-Za-z0-9])/g
+    const strictRegex = /(?<![A-Za-z0-9-])([A-Za-z0-9]{2,4})\s*[-–—._]\s*(\d{4})(?!\d)/g
+    const match = strictRegex.exec(line)
+    if (match) {
+      return {
+        prefix: match[1].toUpperCase(),
+        code: match[2],
+        matchedLineIndex: i,
+      }
+    }
+  }
+
+  // Pass 3: Allow common OCR digit confusions in yyyy (O->0, l->1, etc.) while keeping xxx intact
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const fuzzyRegex = /(?<![A-Za-z0-9-])([A-Za-z0-9]{2,4})\s*[-–—._]\s*([0-9OoQDIl|!ZzSsBb]{4})(?![A-Za-z0-9])/g
     let match: RegExpExecArray | null
     while ((match = fuzzyRegex.exec(line)) !== null) {
-      const p = normalizeDigits(match[1])
       const c = normalizeDigits(match[2])
-      if (/^\d{2,4}$/.test(p) && /^\d{4}$/.test(c)) {
+      if (/^\d{4}$/.test(c)) {
         return {
-          prefix: p,
+          prefix: match[1].toUpperCase(),
           code: c,
           matchedLineIndex: i,
         }
@@ -74,13 +88,13 @@ export function extractDailyTag(rawText: string): { prefix: string; code: string
     }
   }
 
-  // Pass 3: Space-separated xxx yyyy on its own or prominent
+  // Pass 4: Space-separated xxx yyyy on its own line
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim()
-    const spaceMatch = line.match(/^(\d{3})\s+(\d{4})$/)
+    const spaceMatch = line.match(/^([A-Za-z0-9]{3})\s+(\d{4})$/)
     if (spaceMatch) {
       return {
-        prefix: spaceMatch[1],
+        prefix: spaceMatch[1].toUpperCase(),
         code: spaceMatch[2],
         matchedLineIndex: i,
       }
