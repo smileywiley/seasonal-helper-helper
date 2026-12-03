@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { formatTag } from '../lib/tagParser'
 import { getZoneOption, type CarPin, type CarZone, type PackageItem, type VehicleType } from '../types'
 import { CarZoneDiagram } from './CarZoneDiagram'
+import { PhotoPreviewBar } from './PhotoPreviewBar'
 
 interface ReviewModalProps {
   initialPrefix: string
@@ -50,6 +51,8 @@ export function ReviewModal({
   const [address, setAddress] = useState(initialAddress)
   const [zone, setZone] = useState<CarZone>(initialZone)
   const [pin, setPin] = useState<CarPin | undefined>(initialPin)
+  const [photoUrl, setPhotoUrl] = useState(previewUrl)
+  const [ocrLines, setOcrLines] = useState(candidateLines)
   const [showOcrLines, setShowOcrLines] = useState(false)
 
   const trimmedCode = code.trim()
@@ -98,10 +101,18 @@ export function ReviewModal({
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
-          {previewUrl && (
-            <div className="shrink-0 border-b border-stone-200 dark:border-stone-800 bg-stone-950 px-4 py-2 flex items-center justify-center">
-              <img src={previewUrl} alt="Scanned sticker preview" className="max-h-36 w-auto rounded-lg object-contain" />
-            </div>
+          {photoUrl && (
+            <PhotoPreviewBar
+              photoUrl={photoUrl}
+              onUpdatePhoto={setPhotoUrl}
+              onOcrResult={(parsed) => {
+                if (parsed.prefix) setPrefix(parsed.prefix)
+                if (parsed.code) setCode(parsed.code)
+                if (parsed.name) setName(parsed.name)
+                if (parsed.address) setAddress(parsed.address)
+                setOcrLines(parsed.candidateLines)
+              }}
+            />
           )}
 
           <div className="flex-1 overflow-y-auto overflow-x-hidden p-5 flex flex-col gap-4">
@@ -211,19 +222,19 @@ export function ReviewModal({
           </div>
 
           {/* Collapsible OCR Detected Lines Helper */}
-          {candidateLines.length > 0 && (
+          {ocrLines.length > 0 && (
             <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950/60">
               <button
                 type="button"
                 onClick={() => setShowOcrLines((v) => !v)}
                 className="flex w-full items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-stone-600 dark:text-stone-400"
               >
-                <span>OCR Detected Lines ({candidateLines.length})</span>
+                <span>OCR Detected Lines ({ocrLines.length})</span>
                 {showOcrLines ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </button>
               {showOcrLines && (
                 <div className="border-t border-stone-200 dark:border-stone-800 p-2.5 flex flex-col gap-1.5">
-                  {candidateLines.map((line, idx) => (
+                  {ocrLines.map((line, idx) => (
                     <div
                       key={`${line}-${idx}`}
                       className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-stone-900 px-2.5 py-1.5 text-xs border border-stone-200 dark:border-stone-800"

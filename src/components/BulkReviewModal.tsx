@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { formatTag, type ParsedTagResult } from '../lib/tagParser'
 import { type CarPin, type CarZone, type VehicleType } from '../types'
 import { CarZoneDiagram } from './CarZoneDiagram'
+import { PhotoPreviewBar } from './PhotoPreviewBar'
 
 export interface QueuedScanItem {
   id: string
@@ -131,15 +132,22 @@ export function BulkReviewModal({
           })}
         </div>
 
-        {/* Pinned Photo Preview (always visible while confirming) */}
+        {/* Pinned Photo Preview (enlarge, rotate, re-OCR) */}
         {current.previewUrl && (
-          <div className="shrink-0 border-b border-stone-200 dark:border-stone-800 bg-stone-950 px-4 py-2 flex items-center justify-center">
-            <img
-              src={current.previewUrl}
-              alt="Scanned PAL preview"
-              className="max-h-36 w-auto rounded-lg object-contain"
-            />
-          </div>
+          <PhotoPreviewBar
+            photoUrl={current.previewUrl}
+            onUpdatePhoto={(nextUrl) => onUpdateItem(current.id, { previewUrl: nextUrl })}
+            onOcrResult={(parsed) =>
+              onUpdateItem(current.id, {
+                prefix: parsed.prefix || current.prefix,
+                code: parsed.code || current.code,
+                name: parsed.name || current.name,
+                address: parsed.address || current.address,
+                rawText: parsed.rawText,
+                ocrDone: true,
+              })
+            }
+          />
         )}
 
         {/* Scrollable Current Item Editor */}

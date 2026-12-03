@@ -125,6 +125,30 @@ export async function recognizeDataUrlText(dataUrl: string): Promise<string> {
   return recognizeCanvasText(canvas)
 }
 
+export async function rotateDataUrl(dataUrl: string, degrees = 90): Promise<string> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image()
+    el.onload = () => resolve(el)
+    el.onerror = () => reject(new Error('Failed to load image for rotation'))
+    el.src = dataUrl
+  })
+  const w = img.naturalWidth || img.width
+  const h = img.naturalHeight || img.height
+  const rad = (degrees * Math.PI) / 180
+  const swap = Math.abs(degrees % 180) === 90
+
+  const canvas = document.createElement('canvas')
+  canvas.width = swap ? h : w
+  canvas.height = swap ? w : h
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Could not create canvas context')
+
+  ctx.translate(canvas.width / 2, canvas.height / 2)
+  ctx.rotate(rad)
+  ctx.drawImage(img, -w / 2, -h / 2)
+  return canvas.toDataURL('image/jpeg', 0.8)
+}
+
 /**
  * Plays a short confirmation beep using Web Audio API (no external audio file needed).
  */
