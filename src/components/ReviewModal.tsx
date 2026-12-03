@@ -82,8 +82,8 @@ export function ReviewModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4">
-      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-5 py-4 backdrop-blur-md">
+      <div className="flex flex-col w-full max-w-lg max-h-[92vh] overflow-hidden rounded-t-3xl sm:rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl">
+        <div className="shrink-0 flex items-center justify-between border-b border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-5 py-3.5 backdrop-blur-md">
           <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">
             {editingId ? 'Edit Package' : 'Confirm PAL Sticker'}
           </h2>
@@ -97,7 +97,8 @@ export function ReviewModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden p-5 flex flex-col gap-4">
           {previewUrl && (
             <div className="overflow-hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-950 max-h-36 flex items-center justify-center">
               <img src={previewUrl} alt="Scanned sticker preview" className="max-h-36 w-auto object-contain" />
@@ -250,14 +251,18 @@ export function ReviewModal({
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={!trimmedCode}
-            className="mt-1 flex items-center justify-center gap-2 rounded-2xl bg-amber-500 py-4 text-base font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
-          >
-            <Check className="h-5 w-5" />
-            {editingId ? 'Save Changes' : 'Add to Car'}
-          </button>
+          </div>
+
+          <div className="shrink-0 border-t border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-md">
+            <button
+              type="submit"
+              disabled={!trimmedCode}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 py-3.5 text-base font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
+            >
+              <Check className="h-5 w-5" />
+              {editingId ? 'Save Changes' : 'Add to Car'}
+            </button>
+          </div>
         </form>
       </div>
     </div>
