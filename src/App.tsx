@@ -1,8 +1,9 @@
-import { Camera, ClipboardList, Moon, PackageCheck, Search, Sun } from 'lucide-react'
+import { Camera, ClipboardList, Moon, PackageCheck, QrCode, Search, Sun } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { FindView } from './components/FindView'
 import { ReviewModal } from './components/ReviewModal'
 import { ScannerView } from './components/ScannerView'
+import { ShareModal } from './components/ShareModal'
 import { ShiftView } from './components/ShiftView'
 import {
   createDayArchive,
@@ -42,9 +43,10 @@ export function App() {
   const [archives, setArchives] = useState<DayArchive[]>(() => loadArchives())
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme())
   const [defaultZone, setDefaultZone] = useState<CarZone>(() => loadDefaultZone())
-  const [activeTab, setActiveTab] = useState<Tab>(() => (loadPackages().length > 0 ? 'find' : 'scan'))
+  const [activeTab, setActiveTab] = useState<Tab>('find')
   const [toast, setToast] = useState<ToastState | null>(null)
   const [modal, setModal] = useState<ModalState | null>(null)
+  const [showShare, setShowShare] = useState(false)
 
   useEffect(() => {
     savePackages(packages)
@@ -252,14 +254,26 @@ export function App() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            className="rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900 p-2.5 text-stone-700 dark:text-stone-300 active:scale-95 transition"
-            aria-label="Toggle theme"
-          >
-            {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowShare(true)}
+              className="rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900 p-2.5 text-stone-700 dark:text-stone-300 active:scale-95 transition"
+              aria-label="Share app QR code"
+              title="Share QR Code"
+            >
+              <QrCode className="h-4 w-4 text-amber-500" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              className="rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-900 p-2.5 text-stone-700 dark:text-stone-300 active:scale-95 transition"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -378,6 +392,8 @@ export function App() {
           onClose={() => setModal(null)}
         />
       )}
+
+      {showShare && <ShareModal onClose={() => setShowShare(false)} />}
     </div>
   )
 }

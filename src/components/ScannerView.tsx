@@ -1,4 +1,4 @@
-import { Camera, Flashlight, ImagePlus, Keyboard, Loader2, RefreshCw, Zap } from 'lucide-react'
+import { Camera, Flashlight, ImagePlus, Keyboard, Loader2, RefreshCw, VideoOff, Zap } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { playScanBeep, recognizeCanvasText, recognizeImageFile } from '../lib/ocr'
 import { parseDailyTagText, type ParsedTagResult } from '../lib/tagParser'
@@ -15,7 +15,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const lastAutoTagRef = useRef<{ tag: string; time: number }>({ tag: '', time: 0 })
 
-  const [cameraState, setCameraState] = useState<'starting' | 'ready' | 'error'>('starting')
+  const [cameraState, setCameraState] = useState<'idle' | 'starting' | 'ready' | 'error'>('idle')
   const [cameraError, setCameraError] = useState<string>('')
   const [isProcessing, setIsProcessing] = useState(false)
   const [autoScan, setAutoScan] = useState(false)
@@ -28,10 +28,17 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
       streamRef.current.getTracks().forEach((t) => t.stop())
       streamRef.current = null
     }
+    setAutoScan(false)
+    setTorchOn(false)
+    setTorchSupported(false)
+    setCameraState('idle')
   }, [])
 
   const startCamera = useCallback(async () => {
-    stopCamera()
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+    }
     setCameraState('starting')
     setCameraError('')
 
@@ -66,14 +73,16 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
       setCameraState('error')
       setCameraError(msg)
     }
-  }, [stopCamera])
+  }, [])
 
   useEffect(() => {
-    void startCamera()
     return () => {
-      stopCamera()
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop())
+        streamRef.current = null
+      }
     }
-  }, [startCamera, stopCamera])
+  }, [])
 
   const toggleTorch = async () => {
     const track = streamRef.current?.getVideoTracks()[0]
@@ -225,49 +234,82 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
           </div>
         )}
 
-        {/* Top-right camera controls */}
-        <div className="absolute top-3 right-3 flex items-center gap-2">
-          {torchSupported && (
-            <button
-              type="button"
-              onClick={() => void toggleTorch()}
-              className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold backdrop-blur-md transition ${
-                torchOn
-                  ? 'bg-amber-400 text-stone-950 shadow'
-                  : 'bg-stone-900/80 text-stone-100 border border-stone-700'
-              }`}
-            >
-              <Flashlight className="h-4 w-4" />
-              {torchOn ? 'Light On' : 'Light'}
-            </button>
-          )}
+        {/* Top camera controls (only when ready) */}
+        {cameraState === 'ready' && (
+          <>
+            <div className="absolute top-3 left-3">
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="flex items-center gap-1.5 rounded-full bg-stone-900/80 px-3 py-2 text-xs font-semibold text-stone-100 border border-stone-700 backdrop-blur-md transition active:scale-95"
+              >
+                <VideoOff className="h-4 w-4" />
+                Stop
+              </button>
+            </div>
 
-          <button
-            type="button"
-            onClick={() => setAutoScan((v) => !v)}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold backdrop-blur-md transition ${
-              autoScan
-                ? 'bg-emerald-500 text-stone-950 shadow'
-                : 'bg-stone-900/80 text-stone-100 border border-stone-700'
-            }`}
-          >
-            <Zap className="h-4 w-4" />
-            {autoScan ? 'Auto-Scan ON' : 'Auto-Scan'}
-          </button>
-        </div>
+            <div className="absolute top-3 right-3 flex items-center gap-2">
+              {torchSupported && (
+                <button
+                  type="button"
+                  onClick={() => void toggleTorch()}
+                  className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold backdrop-blur-md transition ${
+                    torchOn
+                      ? 'bg-amber-400 text-stone-950 shadow'
+                      : 'bg-stone-900/80 text-stone-100 border border-stone-700'
+                  }`}
+                >
+                  <Flashlight className="h-4 w-4" />
+                  {torchOn ? 'Light On' : 'Light'}
+                </button>
+              )}
 
-        {/* Status / Processing overlay */}
-        <div className="absolute bottom-3 left-3 right-3 flex justify-center">
-          <div className="flex items-center gap-2 rounded-full bg-stone-950/85 px-3.5 py-1.5 text-xs font-medium text-stone-200 border border-stone-800 backdrop-blur-md">
-            {isProcessing && <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />}
-            <span>{statusHint}</span>
-          </div>
-        </div>
+              <button
+                type="button"
+                onClick={() => setAutoScan((v) => !v)}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold backdrop-blur-md transition ${
+                  autoScan
+                    ? 'bg-emerald-500 text-stone-950 shadow'
+                    : 'bg-stone-900/80 text-stone-100 border border-stone-700'
+                }`}
+              >
+                <Zap className="h-4 w-4" />
+                {autoScan ? 'Auto-Scan ON' : 'Auto-Scan'}
+              </button>
+            </div>
 
-        {/* Camera starting or error state */}
+            {/* Status / Processing overlay */}
+            <div className="absolute bottom-3 left-3 right-3 flex justify-center">
+              <div className="flex items-center gap-2 rounded-full bg-stone-950/85 px-3.5 py-1.5 text-xs font-medium text-stone-200 border border-stone-800 backdrop-blur-md">
+                {isProcessing && <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />}
+                <span>{statusHint}</span>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Camera idle, starting, or error state */}
         {cameraState !== 'ready' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-stone-200">
-            {cameraState === 'starting' ? (
+            {cameraState === 'idle' ? (
+              <>
+                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-stone-900 border border-stone-800">
+                  <Camera className="h-7 w-7 text-amber-400" />
+                </div>
+                <p className="text-sm font-bold text-stone-100 mb-1">Camera is Off</p>
+                <p className="text-xs text-stone-400 max-w-xs mb-4">
+                  Tap Start Camera when you&apos;re ready to scan daily xxx-yyyy tags, or use Upload Photo / Manual Entry below.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void startCamera()}
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-extrabold text-stone-950 active:scale-95 transition"
+                >
+                  <Camera className="h-4 w-4" />
+                  Start Camera
+                </button>
+              </>
+            ) : cameraState === 'starting' ? (
               <>
                 <Loader2 className="h-8 w-8 animate-spin text-amber-400 mb-3" />
                 <p className="text-sm font-medium">Starting rear camera…</p>
@@ -293,15 +335,27 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
 
       {/* Primary Action Controls */}
       <div className="grid grid-cols-1 gap-2.5">
-        <button
-          type="button"
-          disabled={cameraState !== 'ready' || isProcessing}
-          onClick={() => void handleSnap()}
-          className="flex items-center justify-center gap-2.5 rounded-2xl bg-amber-500 py-4 text-base font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
-        >
-          {isProcessing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
-          {isProcessing ? 'Reading Tag…' : 'Tap to Scan Tag'}
-        </button>
+        {cameraState === 'ready' ? (
+          <button
+            type="button"
+            disabled={isProcessing}
+            onClick={() => void handleSnap()}
+            className="flex items-center justify-center gap-2.5 rounded-2xl bg-amber-500 py-4 text-base font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
+          >
+            {isProcessing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
+            {isProcessing ? 'Reading Tag…' : 'Tap to Scan Tag'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={cameraState === 'starting' || isProcessing}
+            onClick={() => void startCamera()}
+            className="flex items-center justify-center gap-2.5 rounded-2xl bg-amber-500 py-4 text-base font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
+          >
+            <Camera className="h-5 w-5" />
+            {cameraState === 'starting' ? 'Starting Camera…' : 'Start Camera'}
+          </button>
+        )}
 
         <div className="grid grid-cols-2 gap-2.5">
           <button
