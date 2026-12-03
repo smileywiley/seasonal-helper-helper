@@ -365,7 +365,7 @@ export function CarZoneDiagram({
 export function MiniCarZoneIcon({ zone, vehicleType }: { zone: CarZone; vehicleType: VehicleType }) {
   if (zone === 'none') {
     return (
-      <div className="flex h-11 w-9 items-center justify-center rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-base font-black text-stone-500 dark:text-stone-300">
+      <div className="flex h-24 w-20 items-center justify-center rounded-2xl border border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-2xl font-black text-stone-500 dark:text-stone-300">
         ?
       </div>
     )
@@ -373,7 +373,7 @@ export function MiniCarZoneIcon({ zone, vehicleType }: { zone: CarZone; vehicleT
 
   if (zone === 'other') {
     return (
-      <div className="flex h-11 w-9 items-center justify-center rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-[10px] font-bold text-stone-600 dark:text-stone-300">
+      <div className="flex h-24 w-20 items-center justify-center rounded-2xl border border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-xs font-bold text-stone-600 dark:text-stone-300">
         Other
       </div>
     )
@@ -382,10 +382,10 @@ export function MiniCarZoneIcon({ zone, vehicleType }: { zone: CarZone; vehicleT
   const active = (target: CarZone) =>
     zone === target || (zone === 'trunk' && target.startsWith('trunk-'))
       ? 'fill-amber-500 stroke-amber-300'
-      : 'fill-stone-300/60 dark:fill-stone-700/60 stroke-transparent'
+      : 'fill-stone-300/70 dark:fill-stone-700/70 stroke-stone-400/40 dark:stroke-stone-600/40'
 
   return (
-    <div className="flex h-12 w-10 items-center justify-center rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 p-0.5">
+    <div className="flex h-28 w-24 items-center justify-center rounded-2xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 p-1">
       <svg viewBox="0 0 280 345" className="h-full w-full" aria-hidden="true">
         <OpenDoors hasRearDoors />
         {vehicleType === 'truck' ? (
@@ -397,7 +397,7 @@ export function MiniCarZoneIcon({ zone, vehicleType }: { zone: CarZone; vehicleT
               height="182"
               rx="24"
               className="fill-stone-200/50 dark:fill-stone-900 stroke-stone-400 dark:stroke-stone-600"
-              strokeWidth="6"
+              strokeWidth="4"
             />
             <rect
               x="58"
@@ -406,29 +406,48 @@ export function MiniCarZoneIcon({ zone, vehicleType }: { zone: CarZone; vehicleT
               height="120"
               rx="12"
               className="fill-stone-200/40 dark:fill-stone-900 stroke-stone-400 dark:stroke-stone-600"
-              strokeWidth="6"
+              strokeWidth="4"
             />
           </>
         ) : (
           <path
             d="M 62 54 Q 62 16 140 16 Q 218 16 218 54 L 224 100 L 224 278 Q 224 322 140 322 Q 56 322 56 278 L 56 100 Z"
             className="fill-stone-200/50 dark:fill-stone-900 stroke-stone-400 dark:stroke-stone-600"
-            strokeWidth="6"
+            strokeWidth="4"
           />
         )}
 
+        {/* Windshield */}
+        <path
+          d="M 68 68 Q 140 52 212 68 L 204 84 Q 140 74 76 84 Z"
+          className="fill-sky-400/30 stroke-stone-400 dark:stroke-stone-600"
+          strokeWidth="2.5"
+        />
+
+        {/* Driver Seat */}
+        <rect
+          x="68"
+          y="92"
+          width="66"
+          height="44"
+          rx="8"
+          className="fill-stone-300/40 dark:fill-stone-800/40 stroke-stone-400/50 dark:stroke-stone-700"
+          strokeWidth="2"
+          strokeDasharray="4 4"
+        />
+
         {/* Front */}
-        <rect x="146" y="92" width="66" height="44" rx="8" strokeWidth="4" className={active('front')} />
+        <rect x="146" y="92" width="66" height="44" rx="8" strokeWidth="3" className={active('front')} />
         {/* Floor */}
-        <rect x="68" y="141" width="144" height="19" rx="5" strokeWidth="4" className={active('floor')} />
+        <rect x="68" y="141" width="144" height="19" rx="5" strokeWidth="3" className={active('floor')} />
         {/* Back L & Back R */}
-        <rect x="68" y="165" width="66" height="44" rx="8" strokeWidth="4" className={active('back-left')} />
-        <rect x="146" y="165" width="66" height="44" rx="8" strokeWidth="4" className={active('back-right')} />
+        <rect x="68" y="165" width="66" height="44" rx="8" strokeWidth="3" className={active('back-left')} />
+        <rect x="146" y="165" width="66" height="44" rx="8" strokeWidth="3" className={active('back-right')} />
         {/* Trunk / Bed 4 Quadrants */}
-        <rect x="68" y="216" width="70" height="44" rx="6" strokeWidth="4" className={active('trunk-fl')} />
-        <rect x="142" y="216" width="70" height="44" rx="6" strokeWidth="4" className={active('trunk-fr')} />
-        <rect x="68" y="264" width="70" height="44" rx="6" strokeWidth="4" className={active('trunk-rl')} />
-        <rect x="142" y="264" width="70" height="44" rx="6" strokeWidth="4" className={active('trunk-rr')} />
+        <rect x="68" y="216" width="70" height="44" rx="6" strokeWidth="3" className={active('trunk-fl')} />
+        <rect x="142" y="216" width="70" height="44" rx="6" strokeWidth="3" className={active('trunk-fr')} />
+        <rect x="68" y="264" width="70" height="44" rx="6" strokeWidth="3" className={active('trunk-rl')} />
+        <rect x="142" y="264" width="70" height="44" rx="6" strokeWidth="3" className={active('trunk-rr')} />
       </svg>
     </div>
   )
