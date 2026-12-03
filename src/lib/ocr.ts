@@ -1,4 +1,4 @@
-import { createWorker, type Worker } from 'tesseract.js'
+import { createWorker, PSM, type Worker } from 'tesseract.js'
 
 let workerPromise: Promise<Worker> | null = null
 
@@ -10,10 +10,15 @@ export async function getOcrWorker(): Promise<Worker> {
       workerPath: `${baseUrl}worker.min.js`,
       corePath: baseUrl,
       langPath: baseUrl.slice(0, -1),
-    }).catch((err) => {
-      workerPromise = null
-      throw err
     })
+      .then(async (worker) => {
+        await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT })
+        return worker
+      })
+      .catch((err) => {
+        workerPromise = null
+        throw err
+      })
   }
   return workerPromise
 }
