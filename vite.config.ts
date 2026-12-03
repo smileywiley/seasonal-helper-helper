@@ -12,9 +12,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Car Tag Tracker — Daily Package Finder',
-        short_name: 'CarTracker',
-        description: 'Scan daily xxx-yyyy package tags with your phone camera and find packages in your car fast.',
+        name: 'Seasonal Helper Helper',
+        short_name: 'HelperHelper',
+        description: 'Scan PAL stickers (xxx-HIN) with your phone camera and find packages in your car fast.',
         theme_color: '#1c1917',
         background_color: '#1c1917',
         display: 'standalone',

@@ -24,8 +24,8 @@ export function ShareModal({ onClose }: ShareModalProps) {
   const handleNativeShare = async () => {
     try {
       await navigator.share({
-        title: 'Car Tag Tracker',
-        text: 'Scan daily xxx-yyyy package tags and find packages in your car fast.',
+        title: 'Seasonal Helper Helper',
+        text: 'Scan PAL stickers (xxx-HIN) and find packages in your car fast.',
         url: shareUrl,
       })
     } catch {

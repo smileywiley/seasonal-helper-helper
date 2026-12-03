@@ -142,7 +142,7 @@ export function generateSampleStickerCanvas(): HTMLCanvasElement {
   // Header bar
   ctx.fillStyle = '#1c1917'
   ctx.font = 'bold 24px monospace'
-  ctx.fillText('UPS DAILY TAG', 42, 64)
+  ctx.fillText('PAL LABEL', 42, 64)
 
   // Big xxx-yyyy
   ctx.font = '900 72px monospace'

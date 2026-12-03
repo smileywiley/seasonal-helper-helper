@@ -270,7 +270,7 @@ export function App() {
               <PackageCheck className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-base font-extrabold leading-tight tracking-tight">Car Tag Tracker</h1>
+              <h1 className="text-base font-extrabold leading-tight tracking-tight">Seasonal Helper Helper</h1>
               <p className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">
                 <span className="text-amber-600 dark:text-amber-400">{inCarCount} in car</span>
                 {' · '}

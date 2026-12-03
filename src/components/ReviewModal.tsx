@@ -85,7 +85,7 @@ export function ReviewModal({
       <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-5 py-4 backdrop-blur-md">
           <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">
-            {editingId ? 'Edit Package' : 'Confirm Package Tag'}
+            {editingId ? 'Edit Package' : 'Confirm PAL Sticker'}
           </h2>
           <button
             type="button"
@@ -130,10 +130,10 @@ export function ReviewModal({
             </div>
           ) : null}
 
-          {/* xxx - yyyy inputs */}
+          {/* xxx - HIN inputs */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1">
-              Daily Tag Number (xxx - yyyy)
+              PAL Number (xxx - HIN)
             </label>
             <div className="flex items-center gap-2 min-w-0">
               <input
@@ -155,7 +155,7 @@ export function ReviewModal({
                 size={5}
                 required
                 autoFocus={!initialCode}
-                placeholder="yyyy"
+                placeholder="HIN"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, ''))}
                 className="flex-1 min-w-0 w-full rounded-xl border-2 border-amber-500/60 bg-stone-50 dark:bg-stone-950 px-3 py-2 text-center font-mono text-xl font-black tracking-wider text-stone-900 dark:text-amber-400 focus:border-amber-500 focus:outline-none"

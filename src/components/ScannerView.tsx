@@ -21,7 +21,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
   const [autoScan, setAutoScan] = useState(false)
   const [torchSupported, setTorchSupported] = useState(false)
   const [torchOn, setTorchOn] = useState(false)
-  const [statusHint, setStatusHint] = useState('Align the daily tag inside the frame')
+  const [statusHint, setStatusHint] = useState('Align the PAL sticker inside the frame')
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -131,7 +131,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
       playScanBeep()
       navigator.vibrate?.(50)
       onScanReview(parsed, previewUrl)
-      setStatusHint('Align the daily tag inside the frame')
+      setStatusHint('Align the PAL sticker inside the frame')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'OCR failed'
       setStatusHint(`Scan error: ${msg}`)
@@ -153,7 +153,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
         const canvas = captureGuideCanvas()
         if (canvas) {
           try {
-            setStatusHint('Auto-scanning for xxx-yyyy…')
+            setStatusHint('Auto-scanning for PAL (xxx-HIN)…')
             const text = await recognizeCanvasText(canvas)
             if (cancelled) return
             const parsed = parseDailyTagText(text)
@@ -203,7 +203,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
       const parsed = parseDailyTagText(text)
       playScanBeep()
       onScanReview(parsed, previewUrl)
-      setStatusHint('Align the daily tag inside the frame')
+      setStatusHint('Align the PAL sticker inside the frame')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not read image'
       setStatusHint(`Photo error: ${msg}`)
@@ -228,7 +228,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="w-[86%] h-[58%] rounded-xl border-2 border-amber-400/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] relative">
               <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-stone-900/90 px-3 py-0.5 text-xs font-medium text-amber-300 border border-amber-500/30">
-                Daily Tag: xxx-yyyy + Name &amp; Address
+                PAL Sticker: xxx-HIN + Name &amp; Address
               </span>
             </div>
           </div>
@@ -298,7 +298,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
                 </div>
                 <p className="text-sm font-bold text-stone-100 mb-1">Camera is Off</p>
                 <p className="text-xs text-stone-400 max-w-xs mb-4">
-                  Tap Start Camera when you&apos;re ready to scan daily xxx-yyyy tags, or use Upload Photo / Manual Entry below.
+                  Tap Start Camera when you&apos;re ready to scan PAL stickers (xxx-HIN), or use Upload Photo / Manual Entry below.
                 </p>
                 <button
                   type="button"
@@ -343,7 +343,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
             className="flex items-center justify-center gap-2.5 rounded-2xl bg-amber-500 py-4 text-base font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
           >
             {isProcessing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
-            {isProcessing ? 'Reading Tag…' : 'Tap to Scan Tag'}
+            {isProcessing ? 'Reading PAL…' : 'Tap to Scan PAL'}
           </button>
         ) : (
           <button
@@ -393,7 +393,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
                 const parsed = parseDailyTagText(text)
                 playScanBeep()
                 onScanReview(parsed, previewUrl)
-                setStatusHint('Align the daily tag inside the frame')
+                setStatusHint('Align the PAL sticker inside the frame')
               } catch (err) {
                 const msg = err instanceof Error ? err.message : 'OCR failed'
                 setStatusHint(`OCR error: ${msg}`)
@@ -409,7 +409,7 @@ export function ScannerView({ onScanReview, onAutoCapture, onManualEntry }: Scan
           ) : (
             <FlaskConical className="h-3.5 w-3.5 text-amber-500" />
           )}
-          {isProcessing ? statusHint : 'Test OCR with Sample Tag'}
+          {isProcessing ? statusHint : 'Test OCR with Sample PAL'}
         </button>
       </div>
 

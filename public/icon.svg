@@ -4,5 +4,5 @@
   <path d="M128 180 L256 112 L384 180 L384 332 L256 400 L128 332 Z" fill="none" stroke="#f59e0b" stroke-width="24" stroke-linejoin="round"/>
   <path d="M128 180 L256 248 L384 180 M256 248 L256 400" fill="none" stroke="#f59e0b" stroke-width="24" stroke-linejoin="round"/>
   <rect x="176" y="216" width="160" height="80" rx="14" fill="#fbbf24"/>
-  <text x="256" y="270" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="900" font-size="44" fill="#1c1917">YYYY</text>
+  <text x="256" y="270" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="900" font-size="48" fill="#1c1917">HIN</text>
 </svg>

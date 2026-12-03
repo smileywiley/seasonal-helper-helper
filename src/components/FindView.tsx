@@ -88,7 +88,7 @@ export function FindView({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search yyyy, name, or address…"
+            placeholder="Search HIN (4 digits), name, or address…"
             className="w-full rounded-2xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 py-3.5 pl-11 pr-10 text-base font-semibold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:border-amber-500 focus:outline-none shadow-xs"
           />
           {query && (
@@ -228,7 +228,7 @@ export function FindView({
             <>
               <p className="text-sm font-bold text-stone-700 dark:text-stone-200">No packages scanned yet</p>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 mb-4">
-                Scan your daily xxx-yyyy tags as you load your car.
+                Scan your PAL stickers as you load your car.
               </p>
               <button
                 type="button"
