@@ -11,7 +11,7 @@ export type CarZone =
   | 'floor'
   | 'other'
 
-export type VehicleType = 'sedan' | 'sedan-seats-down' | 'truck'
+export type VehicleType = 'sedan' | 'sedan-seats-down' | 'truck' | 'ups-truck'
 
 export type PackageStatus = 'in-car' | 'delivered' | 'non-deliverable'
 
@@ -125,9 +125,10 @@ const QUADRANT_NAMES: Record<string, string> = {
 }
 
 export const VEHICLE_TYPES: { id: VehicleType; label: string }[] = [
-  { id: 'sedan', label: '4-Door Sedan' },
+  { id: 'sedan', label: 'Sedan' },
   { id: 'sedan-seats-down', label: 'Seats Down' },
-  { id: 'truck', label: 'Truck' },
+  { id: 'truck', label: 'Pickup' },
+  { id: 'ups-truck', label: 'UPS Truck' },
 ]
 
 export function getZoneOption(zone: CarZone, vehicleType?: VehicleType): CarZoneOption {

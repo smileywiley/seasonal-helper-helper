@@ -72,7 +72,7 @@ export function saveDefaultZone(zone: CarZone): void {
 
 export function loadVehicleType(): VehicleType {
   const val = localStorage.getItem(KEYS.VEHICLE_TYPE) as VehicleType | null
-  if (val && ['sedan', 'sedan-seats-down', 'truck'].includes(val)) {
+  if (val && ['sedan', 'sedan-seats-down', 'truck', 'ups-truck'].includes(val)) {
     return val
   }
   return 'sedan'

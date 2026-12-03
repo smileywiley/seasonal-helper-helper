@@ -29,13 +29,132 @@ function OpenDoors() {
 function VehicleOutline({ vehicleType }: { vehicleType: VehicleType }) {
   return (
     <>
-      <OpenDoors />
+      {vehicleType === 'ups-truck' ? (
+        <g className="stroke-stone-500 dark:stroke-stone-500 fill-stone-300/60 dark:fill-stone-800/70" strokeWidth="2">
+          {/* Step-van cab doors slid/angled open */}
+          <polygon points="56,74 28,104 33,110 56,86" strokeLinejoin="round" />
+          <polygon points="224,74 252,104 247,110 224,86" strokeLinejoin="round" />
+        </g>
+      ) : (
+        <OpenDoors />
+      )}
 
       {/* Side mirrors */}
       <rect x="42" y="76" width="12" height="16" rx="4" className="fill-stone-400 dark:fill-stone-600" />
       <rect x="226" y="76" width="12" height="16" rx="4" className="fill-stone-400 dark:fill-stone-600" />
 
-      {vehicleType === 'truck' ? (
+      {vehicleType === 'ups-truck' ? (
+        <>
+          {/* Step-Van Box Body */}
+          <rect
+            x="56"
+            y="16"
+            width="168"
+            height="306"
+            rx="16"
+            className="fill-stone-200/60 dark:fill-stone-900 stroke-stone-500 dark:stroke-stone-600"
+            strokeWidth="2.5"
+          />
+
+          {/* Wide Step-Van Windshield */}
+          <path
+            d="M 66 52 Q 140 42 214 52 L 210 70 Q 140 62 70 70 Z"
+            className="fill-sky-400/25 stroke-stone-400 dark:stroke-stone-600"
+            strokeWidth="1.5"
+          />
+          <text x="140" y="36" textAnchor="middle" className="fill-stone-400 text-[9.5px] font-bold tracking-widest">
+            UPS TRUCK
+          </text>
+
+          {/* Driver Seat */}
+          <rect
+            x="66"
+            y="76"
+            width="52"
+            height="36"
+            rx="6"
+            className="fill-stone-300/35 dark:fill-stone-800/35 stroke-stone-400/45 dark:stroke-stone-700"
+            strokeWidth="1.5"
+            strokeDasharray="3 3"
+          />
+          <text x="92" y="98" textAnchor="middle" className="fill-stone-400 text-[9px] font-semibold">
+            Driver
+          </text>
+
+          {/* Bulkhead walls with center pass-through */}
+          <line x1="56" y1="120" x2="114" y2="120" className="stroke-stone-500 dark:stroke-stone-600" strokeWidth="2.5" />
+          <line x1="166" y1="120" x2="224" y2="120" className="stroke-stone-500 dark:stroke-stone-600" strokeWidth="2.5" />
+
+          {/* Left Wall Shelves: 1000, 2000, 3000, 4000 */}
+          {[
+            { label: '1000', y: 128 },
+            { label: '2000', y: 174 },
+            { label: '3000', y: 220 },
+            { label: '4000', y: 266 },
+          ].map((s) => (
+            <g key={s.label}>
+              <rect
+                x="62"
+                y={s.y}
+                width="46"
+                height="42"
+                rx="4"
+                className="fill-stone-300/25 dark:fill-stone-800/30 stroke-stone-400/50 dark:stroke-stone-700"
+                strokeWidth="1.5"
+                strokeDasharray="3 3"
+              />
+              <text x="85" y={s.y + 25} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[9.5px] font-bold">
+                {s.label}
+              </text>
+            </g>
+          ))}
+
+          {/* Right Wall Shelves: 8000, 7000, 6000, 5000 */}
+          {[
+            { label: '8000', y: 128 },
+            { label: '7000', y: 174 },
+            { label: '6000', y: 220 },
+            { label: '5000', y: 266 },
+          ].map((s) => (
+            <g key={s.label}>
+              <rect
+                x="172"
+                y={s.y}
+                width="46"
+                height="42"
+                rx="4"
+                className="fill-stone-300/25 dark:fill-stone-800/30 stroke-stone-400/50 dark:stroke-stone-700"
+                strokeWidth="1.5"
+                strokeDasharray="3 3"
+              />
+              <text x="195" y={s.y + 25} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[9.5px] font-bold">
+                {s.label}
+              </text>
+            </g>
+          ))}
+
+          {/* Center Floor / Ground Aisle */}
+          <rect
+            x="114"
+            y="128"
+            width="52"
+            height="180"
+            rx="4"
+            className="fill-stone-300/10 dark:fill-stone-800/15 stroke-stone-400/35 dark:stroke-stone-700/60"
+            strokeWidth="1"
+            strokeDasharray="4 4"
+          />
+          <text
+            x="140"
+            y="218"
+            textAnchor="middle"
+            transform="rotate(-90 140 218)"
+            className="fill-stone-400/80 text-[9.5px] font-bold tracking-widest"
+          >
+            FLOOR / GROUND
+          </text>
+        </>
+      ) : vehicleType === 'truck' ? (
         <>
           {/* Truck Cab */}
           <rect
@@ -216,7 +335,7 @@ export function CarZoneDiagram({
   return (
     <div className="flex flex-col gap-2.5">
       {/* Vehicle Outline Switcher */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-stone-100 dark:bg-stone-950 p-1 border border-stone-200 dark:border-stone-800">
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-stone-100 dark:bg-stone-950 p-1 border border-stone-200 dark:border-stone-800">
         {VEHICLE_TYPES.map((v) => {
           const active = vehicleType === v.id
           return (
@@ -224,7 +343,7 @@ export function CarZoneDiagram({
               key={v.id}
               type="button"
               onClick={() => onChangeVehicleType(v.id)}
-              className={`rounded-lg py-1.5 px-2 text-[11px] font-bold transition ${
+              className={`rounded-lg py-1.5 px-1 text-[10.5px] font-bold transition ${
                 active
                   ? 'bg-amber-500 text-stone-950 shadow-xs'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
