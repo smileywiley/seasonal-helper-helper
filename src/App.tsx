@@ -81,6 +81,13 @@ export function App() {
   }, [packages])
 
   useEffect(() => {
+    const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }
+    orientation?.lock?.('portrait-primary')?.catch(() => {
+      // Orientation lock is only permitted in installed PWA / fullscreen contexts on some browsers
+    })
+  }, [])
+
+  useEffect(() => {
     saveQueuedScans(queuedItems)
   }, [queuedItems])
 
