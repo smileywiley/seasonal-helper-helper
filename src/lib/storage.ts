@@ -128,17 +128,28 @@ export function filterPackages(
     )
   })
 
-  // Prioritize exact/prefix yyyy matches when searching
+  const compareByHin = (a: PackageItem, b: PackageItem) => {
+    const aNum = Number.parseInt(a.code, 10)
+    const bNum = Number.parseInt(b.code, 10)
+    if (!Number.isNaN(aNum) && !Number.isNaN(bNum) && aNum !== bNum) {
+      return aNum - bNum
+    }
+    const cmp = a.code.localeCompare(b.code)
+    if (cmp !== 0) return cmp
+    return a.createdAt - b.createdAt
+  }
+
+  // Prioritize exact/prefix HIN (yyyy) matches when searching, then sort by HIN ascending
   if (q) {
     return filtered.sort((a, b) => {
       const aExact = a.code.toLowerCase() === q ? 0 : a.code.toLowerCase().startsWith(q) ? 1 : 2
       const bExact = b.code.toLowerCase() === q ? 0 : b.code.toLowerCase().startsWith(q) ? 1 : 2
       if (aExact !== bExact) return aExact - bExact
-      return b.createdAt - a.createdAt
+      return compareByHin(a, b)
     })
   }
 
-  return filtered.sort((a, b) => b.createdAt - a.createdAt)
+  return filtered.sort(compareByHin)
 }
 
 function escapeCsvCell(value: string): string {

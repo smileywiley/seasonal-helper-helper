@@ -72,6 +72,11 @@ describe('filterPackages', () => {
     ]
     expect(filterPackages(withNonDeliv, '', 'non-deliverable').map((p) => p.id)).toEqual(['4'])
   })
+
+  it('sorts packages by yyyy (HIN) ascending', () => {
+    const res = filterPackages(samplePackages, '', 'all')
+    expect(res.map((p) => p.code)).toEqual(['0039', '4419', '8042'])
+  })
 })
 
 describe('buildPackagesCsv', () => {
