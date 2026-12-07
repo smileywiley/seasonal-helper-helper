@@ -81,6 +81,27 @@ export function FindView({
     setQuery((prev) => (prev.length >= 8 ? prev : prev + digit))
   }
 
+  const handleStatusAction = (id: string, status: PackageStatus) => {
+    onSetStatus(id, status)
+    if (query.trim() && statusFilter !== 'all' && status !== statusFilter) {
+      const remaining = results.filter((p) => p.id !== id)
+      if (remaining.length === 0) {
+        setQuery('')
+      }
+    }
+  }
+
+  const handleDeliverManyAction = (ids: string[]) => {
+    onDeliverMany(ids)
+    if (query.trim() && statusFilter === 'in-car') {
+      const idSet = new Set(ids)
+      const remaining = results.filter((p) => !idSet.has(p.id))
+      if (remaining.length === 0) {
+        setQuery('')
+      }
+    }
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {/* Search Bar + Numpad Toggle */}
@@ -215,7 +236,7 @@ export function FindView({
           </div>
           <button
             type="button"
-            onClick={() => onDeliverMany(matchingInCarIds)}
+            onClick={() => handleDeliverManyAction(matchingInCarIds)}
             className="shrink-0 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-extrabold text-stone-950 active:scale-95 transition"
           >
             Deliver All ({matchingInCarIds.length})
@@ -334,7 +355,7 @@ export function FindView({
                     <div className="shrink-0 flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => onSetStatus(pkg.id, 'non-deliverable')}
+                        onClick={() => handleStatusAction(pkg.id, 'non-deliverable')}
                         title="Mark Non-Deliverable"
                         className="flex flex-col items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/10 px-2.5 py-2.5 text-[11px] font-bold text-rose-700 dark:text-rose-300 active:scale-95 transition"
                       >
@@ -343,7 +364,7 @@ export function FindView({
                       </button>
                       <button
                         type="button"
-                        onClick={() => onSetStatus(pkg.id, 'delivered')}
+                        onClick={() => handleStatusAction(pkg.id, 'delivered')}
                         className="flex flex-col items-center justify-center rounded-xl bg-emerald-500 px-3.5 py-2.5 text-xs font-extrabold text-stone-950 shadow-sm active:scale-95 transition"
                       >
                         <CheckCircle2 className="h-5 w-5 mb-0.5" />
