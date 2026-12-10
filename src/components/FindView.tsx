@@ -26,6 +26,7 @@ import { MiniCarZoneIcon } from './CarZoneDiagram'
 interface FindViewProps {
   packages: PackageItem[]
   vehicleType: VehicleType
+  highlightedId?: string | null
   onSetStatus: (id: string, status: PackageStatus) => void
   onDeliverMany: (ids: string[]) => void
   onPickZone: (pkg: PackageItem) => void
@@ -38,6 +39,7 @@ interface FindViewProps {
 export function FindView({
   packages,
   vehicleType,
+  highlightedId,
   onSetStatus,
   onDeliverMany,
   onPickZone,
@@ -278,16 +280,19 @@ export function FindView({
             const isDelivered = pkg.status === 'delivered'
             const isNonDeliverable = pkg.status === 'non-deliverable'
             const isInCar = pkg.status === 'in-car'
+            const isHighlighted = pkg.id === highlightedId
             const areaCount = inCarAreaCounts[pkg.code] ?? 0
             return (
               <div
                 key={pkg.id}
                 className={`rounded-2xl border p-3.5 transition ${
-                  isDelivered
-                    ? 'border-emerald-500/30 bg-emerald-500/5 opacity-80'
-                    : isNonDeliverable
-                      ? 'border-rose-500/35 bg-rose-500/5 opacity-85'
-                      : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-xs'
+                  isHighlighted
+                    ? 'border-amber-500 ring-2 ring-amber-500/70 bg-amber-500/10 dark:bg-amber-500/15 shadow-md'
+                    : isDelivered
+                      ? 'border-emerald-500/30 bg-emerald-500/5 opacity-80'
+                      : isNonDeliverable
+                        ? 'border-rose-500/35 bg-rose-500/5 opacity-85'
+                        : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-xs'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">

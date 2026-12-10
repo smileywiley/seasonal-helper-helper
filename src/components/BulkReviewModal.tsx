@@ -68,6 +68,7 @@ export function BulkReviewModal({
 }: BulkReviewModalProps) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [sameAreaForAll, setSameAreaForAll] = useState(true)
+  const [confirmNoLocation, setConfirmNoLocation] = useState(false)
 
   if (items.length === 0) {
     return null
@@ -76,6 +77,7 @@ export function BulkReviewModal({
   const safeIndex = Math.min(activeIndex, items.length - 1)
   const current = items[safeIndex]
   const validItems = items.filter((it) => it.code.trim().length > 0)
+  const noLocationCount = validItems.filter((it) => !it.pin).length
 
   const handleRemoveCurrent = () => {
     const nextLen = items.length - 1
@@ -270,36 +272,70 @@ export function BulkReviewModal({
         </div>
 
         {/* Sticky Bottom Footer */}
-        <div className="shrink-0 border-t border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md flex items-center gap-2">
-          <button
-            type="button"
-            disabled={safeIndex === 0}
-            onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
-            className="rounded-xl border border-stone-300 dark:border-stone-700 p-3 text-stone-700 dark:text-stone-300 disabled:opacity-35 active:scale-95 transition"
-            aria-label="Previous package"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
+        <div className="shrink-0 border-t border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md">
+          {confirmNoLocation && noLocationCount > 0 ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-center text-xs font-bold text-amber-700 dark:text-amber-300">
+                {noLocationCount === validItems.length
+                  ? `No car location selected (?) for ${validItems.length === 1 ? 'this package' : `all ${validItems.length} packages`}. Is that correct?`
+                  : `${noLocationCount} of ${validItems.length} packages have no car location (?). Is that correct?`}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmNoLocation(false)}
+                  className="rounded-xl border border-stone-300 dark:border-stone-700 py-3 text-xs font-bold text-stone-700 dark:text-stone-200 active:scale-95 transition"
+                >
+                  Set Location
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onCommitAll(validItems)}
+                  className="rounded-xl bg-amber-500 py-3 text-xs font-extrabold text-stone-950 active:scale-95 transition"
+                >
+                  Yes, Add All ({validItems.length})
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={safeIndex === 0}
+                onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
+                className="rounded-xl border border-stone-300 dark:border-stone-700 p-3 text-stone-700 dark:text-stone-300 disabled:opacity-35 active:scale-95 transition"
+                aria-label="Previous package"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
 
-          <button
-            type="button"
-            disabled={validItems.length === 0}
-            onClick={() => onCommitAll(validItems)}
-            className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-amber-500 py-3.5 text-sm font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
-          >
-            <Check className="h-5 w-5" />
-            Add All ({validItems.length}) to Car
-          </button>
+              <button
+                type="button"
+                disabled={validItems.length === 0}
+                onClick={() => {
+                  if (noLocationCount > 0) {
+                    setConfirmNoLocation(true)
+                    return
+                  }
+                  onCommitAll(validItems)
+                }}
+                className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-amber-500 py-3.5 text-sm font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
+              >
+                <Check className="h-5 w-5" />
+                Add All ({validItems.length}) to Car
+              </button>
 
-          <button
-            type="button"
-            disabled={safeIndex >= items.length - 1}
-            onClick={() => setActiveIndex((i) => Math.min(items.length - 1, i + 1))}
-            className="rounded-xl border border-stone-300 dark:border-stone-700 p-3 text-stone-700 dark:text-stone-300 disabled:opacity-35 active:scale-95 transition"
-            aria-label="Next package"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
+              <button
+                type="button"
+                disabled={safeIndex >= items.length - 1}
+                onClick={() => setActiveIndex((i) => Math.min(items.length - 1, i + 1))}
+                className="rounded-xl border border-stone-300 dark:border-stone-700 p-3 text-stone-700 dark:text-stone-300 disabled:opacity-35 active:scale-95 transition"
+                aria-label="Next package"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

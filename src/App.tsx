@@ -74,7 +74,14 @@ export function App() {
   const [batchProgress, setBatchProgress] = useState('')
   const [zonePickerPkg, setZonePickerPkg] = useState<PackageItem | null>(null)
   const [photoViewerPkg, setPhotoViewerPkg] = useState<PackageItem | null>(null)
+  const [highlightedPkgId, setHighlightedPkgId] = useState<string | null>(null)
   const [showShare, setShowShare] = useState(false)
+
+  useEffect(() => {
+    if (!highlightedPkgId || photoViewerPkg) return
+    const timer = window.setTimeout(() => setHighlightedPkgId(null), 8000)
+    return () => window.clearTimeout(timer)
+  }, [highlightedPkgId, photoViewerPkg])
 
   useEffect(() => {
     savePackages(packages)
@@ -357,10 +364,17 @@ export function App() {
           <FindView
             packages={packages}
             vehicleType={vehicleType}
-            onSetStatus={handleSetStatus}
+            highlightedId={highlightedPkgId}
+            onSetStatus={(id, status) => {
+              if (id === highlightedPkgId) setHighlightedPkgId(null)
+              handleSetStatus(id, status)
+            }}
             onDeliverMany={handleDeliverMany}
             onPickZone={(pkg) => setZonePickerPkg(pkg)}
-            onViewPhoto={(pkg) => setPhotoViewerPkg(pkg)}
+            onViewPhoto={(pkg) => {
+              setHighlightedPkgId(pkg.id)
+              setPhotoViewerPkg(pkg)
+            }}
             onEdit={openEditModal}
             onDelete={handleDeletePackage}
             onGoToScan={() => setActiveTab('scan')}

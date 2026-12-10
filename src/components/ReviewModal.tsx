@@ -55,6 +55,7 @@ export function ReviewModal({
   const [photoUrl, setPhotoUrl] = useState(previewUrl)
   const [ocrLines, setOcrLines] = useState(candidateLines)
   const [showOcrLines, setShowOcrLines] = useState(false)
+  const [confirmNoLocation, setConfirmNoLocation] = useState(false)
 
   const trimmedCode = code.trim()
   const fullTag = formatTag(prefix, trimmedCode)
@@ -71,8 +72,7 @@ export function ReviewModal({
       (!name.trim() || !p.name || p.name.toLowerCase() === name.trim().toLowerCase()),
   )
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+  const commitSave = () => {
     if (!trimmedCode) return
     onSave({
       prefix: prefix.trim(),
@@ -83,6 +83,16 @@ export function ReviewModal({
       pin,
       photoUrl,
     })
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!trimmedCode) return
+    if (!pin && !confirmNoLocation) {
+      setConfirmNoLocation(true)
+      return
+    }
+    commitSave()
   }
 
   return (
@@ -268,14 +278,38 @@ export function ReviewModal({
           </div>
 
           <div className="shrink-0 border-t border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-md">
-            <button
-              type="submit"
-              disabled={!trimmedCode}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 py-3.5 text-base font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
-            >
-              <Check className="h-5 w-5" />
-              {editingId ? 'Save Changes' : 'Add to Car'}
-            </button>
+            {confirmNoLocation && !pin ? (
+              <div className="flex flex-col gap-2">
+                <p className="text-center text-xs font-bold text-amber-700 dark:text-amber-300">
+                  No car location selected (?). Is that correct?
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmNoLocation(false)}
+                    className="rounded-xl border border-stone-300 dark:border-stone-700 py-3 text-xs font-bold text-stone-700 dark:text-stone-200 active:scale-95 transition"
+                  >
+                    Set Location
+                  </button>
+                  <button
+                    type="button"
+                    onClick={commitSave}
+                    className="rounded-xl bg-amber-500 py-3 text-xs font-extrabold text-stone-950 active:scale-95 transition"
+                  >
+                    Yes, Save (?)
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="submit"
+                disabled={!trimmedCode}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 py-3.5 text-base font-extrabold text-stone-950 shadow-md active:scale-[0.98] disabled:opacity-45 transition"
+              >
+                <Check className="h-5 w-5" />
+                {editingId ? 'Save Changes' : 'Add to Car'}
+              </button>
+            )}
           </div>
         </form>
       </div>
