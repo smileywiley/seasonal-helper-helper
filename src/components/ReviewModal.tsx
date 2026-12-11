@@ -279,22 +279,25 @@ export function ReviewModal({
 
           <div className="shrink-0 border-t border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-md">
             {confirmNoLocation && !pin ? (
-              <div className="flex flex-col gap-2">
-                <p className="text-center text-xs font-bold text-amber-700 dark:text-amber-300">
-                  No car location selected (?). Is that correct?
-                </p>
+              <div className="animate-attention-pop flex flex-col gap-2.5 rounded-2xl border-2 border-rose-500 bg-rose-500/15 p-3 shadow-lg shadow-rose-500/20">
+                <div className="flex items-center justify-center gap-2 text-rose-700 dark:text-rose-200">
+                  <AlertTriangle className="h-4 w-4 shrink-0 animate-bounce text-rose-500" />
+                  <p className="text-xs font-extrabold">
+                    No car location selected (?). Is that correct?
+                  </p>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setConfirmNoLocation(false)}
-                    className="rounded-xl border border-stone-300 dark:border-stone-700 py-3 text-xs font-bold text-stone-700 dark:text-stone-200 active:scale-95 transition"
+                    className="rounded-xl bg-amber-500 py-3 text-xs font-extrabold text-stone-950 shadow-sm active:scale-95 transition"
                   >
                     Set Location
                   </button>
                   <button
                     type="button"
                     onClick={commitSave}
-                    className="rounded-xl bg-amber-500 py-3 text-xs font-extrabold text-stone-950 active:scale-95 transition"
+                    className="rounded-xl border border-rose-500/60 bg-rose-600 py-3 text-xs font-extrabold text-white active:scale-95 transition"
                   >
                     Yes, Save (?)
                   </button>

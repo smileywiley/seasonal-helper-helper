@@ -12,3 +12,27 @@
     overscroll-behavior-y: contain;
   }
 }
+
+@keyframes attention-pop {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.7;
+  }
+  25% {
+    transform: translateX(-5px) scale(1.02);
+    opacity: 1;
+  }
+  50% {
+    transform: translateX(5px) scale(1.01);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+  }
+}
+
+.animate-attention-pop {
+  animation: attention-pop 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}

@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { formatTag, type ParsedTagResult } from '../lib/tagParser'
 import { type CarPin, type CarZone, type VehicleType } from '../types'
@@ -274,24 +274,27 @@ export function BulkReviewModal({
         {/* Sticky Bottom Footer */}
         <div className="shrink-0 border-t border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-900/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md">
           {confirmNoLocation && noLocationCount > 0 ? (
-            <div className="flex flex-col gap-2">
-              <p className="text-center text-xs font-bold text-amber-700 dark:text-amber-300">
-                {noLocationCount === validItems.length
-                  ? `No car location selected (?) for ${validItems.length === 1 ? 'this package' : `all ${validItems.length} packages`}. Is that correct?`
-                  : `${noLocationCount} of ${validItems.length} packages have no car location (?). Is that correct?`}
-              </p>
+            <div className="animate-attention-pop flex flex-col gap-2.5 rounded-2xl border-2 border-rose-500 bg-rose-500/15 p-3 shadow-lg shadow-rose-500/20">
+              <div className="flex items-center justify-center gap-2 text-rose-700 dark:text-rose-200">
+                <AlertTriangle className="h-4 w-4 shrink-0 animate-bounce text-rose-500" />
+                <p className="text-xs font-extrabold">
+                  {noLocationCount === validItems.length
+                    ? `No car location selected (?) for ${validItems.length === 1 ? 'this package' : `all ${validItems.length} packages`}. Is that correct?`
+                    : `${noLocationCount} of ${validItems.length} packages have no car location (?). Is that correct?`}
+                </p>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmNoLocation(false)}
-                  className="rounded-xl border border-stone-300 dark:border-stone-700 py-3 text-xs font-bold text-stone-700 dark:text-stone-200 active:scale-95 transition"
+                  className="rounded-xl bg-amber-500 py-3 text-xs font-extrabold text-stone-950 shadow-sm active:scale-95 transition"
                 >
                   Set Location
                 </button>
                 <button
                   type="button"
                   onClick={() => onCommitAll(validItems)}
-                  className="rounded-xl bg-amber-500 py-3 text-xs font-extrabold text-stone-950 active:scale-95 transition"
+                  className="rounded-xl border border-rose-500/60 bg-rose-600 py-3 text-xs font-extrabold text-white active:scale-95 transition"
                 >
                   Yes, Add All ({validItems.length})
                 </button>
